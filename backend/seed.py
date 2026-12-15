@@ -9,7 +9,6 @@ Doktor isimleri rastgele üretilmiştir (gerçek kişiler değildir).
 Kullanım:  python seed.py          (veritabanı boşsa doldurur)
            python seed.py --reset  (veritabanını silip baştan oluşturur)
 """
-import hashlib
 import json
 import os
 import random
@@ -18,6 +17,7 @@ from datetime import time
 
 from database import SessionLocal, engine, Base
 import models
+from auth import hash_password
 
 random.seed(42)  # her çalıştırmada aynı veri üretilsin
 
@@ -77,10 +77,6 @@ def random_title(branch_name, big_hospital):
     if big_hospital and r < 0.25:
         return "Doç. Dr."
     return "Op. Dr." if branch_name in SURGICAL else "Uzm. Dr."
-
-
-def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
 
 
 def main():
@@ -150,15 +146,30 @@ def main():
     db.bulk_insert_mappings(models.Doctor, doctor_rows)
     db.bulk_insert_mappings(models.WorkingHour, hour_rows)
 
-    # 3) Test hastası (şifre: 123456)
-    db.add(models.Patient(full_name="Test Hasta", email="hasta@test.com",
-                          password_hash=hash_password("123456")))
+    # 3) Demo hesaplar (şifreler bcrypt ile saklanır)
+    for name, email in [("Test Hasta", "hasta@test.com"), ("İkinci Hasta", "hasta2@test.com")]:
+        db.add(models.User(email=email, password_hash=hash_password("123456"),
+                           role="patient", patient=models.Patient(full_name=name)))
+
+    # Demo doktor: Adana Şehir Hastanesi'nin ilk kardiyoloğu
+    demo_doctor = (db.query(models.Doctor)
+                   .join(models.Hospital).join(models.Branch)
+                   .filter(models.Hospital.name == "Adana Şehir Hastanesi",
+                           models.Branch.name == "Kardiyoloji")
+                   .order_by(models.Doctor.id).first())
+    db.add(models.User(email="doktor@test.com", password_hash=hash_password("123456"),
+                       role="doctor", doctor_id=demo_doctor.id))
+    db.add(models.User(email="admin@test.com", password_hash=hash_password("admin123"),
+                       role="admin"))
     db.commit()
-    db.close()
 
     print(f"{len(city_rows)} il, {len(district_rows)} ilçe, {len(hospital_rows)} hastane, "
           f"{len(BRANCHES)} klinik, {len(doctor_rows)} doktor eklendi.")
-    print("Test hastası: hasta@test.com / 123456")
+    print("Demo hesaplar (şifre 123456):")
+    print("  Hasta : hasta@test.com, hasta2@test.com")
+    print(f"  Doktor: doktor@test.com ({demo_doctor.display_name}, Adana Şehir Hastanesi, Kardiyoloji)")
+    print("  Admin : admin@test.com (şifre: admin123)")
+    db.close()
 
 
 if __name__ == "__main__":

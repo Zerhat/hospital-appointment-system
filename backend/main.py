@@ -1,4 +1,3 @@
-import hashlib
 import os
 from datetime import date as date_type, time as time_type, datetime, timedelta
 from typing import Optional
@@ -11,6 +10,8 @@ from sqlalchemy.exc import IntegrityError
 
 from database import engine, Base, get_db
 import models
+from auth import (hash_password, verify_password, validate_password, token_response,
+                  get_current_user, require_role)
 from triage import triage as run_triage
 
 Base.metadata.create_all(bind=engine)
@@ -23,7 +24,7 @@ BOOKING_WINDOW = 14    # MHRS gibi: en fazla 14 gün sonrasına randevu
 
 # ---------- İstek şemaları ----------
 class AppointmentCreate(BaseModel):
-    patient_id: int
+    # Hasta bilgisi gövdede gönderilmez; giriş yapan kullanıcının token'ından alınır
     doctor_id: int
     date: date_type   # örn. "2026-11-16"
     time: time_type   # örn. "09:30"
@@ -38,11 +39,6 @@ class RegisterRequest(BaseModel):
     full_name: str
     email: str
     password: str
-
-
-def hash_password(password: str) -> str:
-    # Şimdilik SHA-256; finalde bcrypt'e geçilecek
-    return hashlib.sha256(password.encode()).hexdigest()
 
 
 # Türkçe alfabetik sıralama (veritabanı Ç, Ğ, İ, Ö, Ş, Ü harflerini sona atıyor)
@@ -126,22 +122,38 @@ def home():
 # ---------- Kimlik doğrulama ----------
 @app.post("/register", status_code=201)
 def register(data: RegisterRequest, db: Session = Depends(get_db)):
-    if db.query(models.Patient).filter_by(email=data.email).first():
+    """Yeni hasta hesabı açar ve doğrudan giriş yapmış sayar (token döner).
+    Doktor ve admin hesapları kayıt sayfasından açılamaz."""
+    email = data.email.strip().lower()
+    full_name = data.full_name.strip()
+    if not full_name or "@" not in email:
+        raise HTTPException(400, "Ad soyad ve geçerli bir e-posta girin")
+    validate_password(data.password)
+    if db.query(models.User).filter_by(email=email).first():
         raise HTTPException(409, "Bu e-posta ile kayıtlı bir hesap zaten var")
-    patient = models.Patient(full_name=data.full_name, email=data.email,
-                             password_hash=hash_password(data.password))
-    db.add(patient)
+    patient = models.Patient(full_name=full_name)
+    user = models.User(email=email, password_hash=hash_password(data.password),
+                       role="patient", patient=patient)
+    db.add(user)
     db.commit()
-    db.refresh(patient)
-    return {"id": patient.id, "full_name": patient.full_name}
+    db.refresh(user)
+    return token_response(user)
 
 
 @app.post("/login")
 def login(data: LoginRequest, db: Session = Depends(get_db)):
-    patient = db.query(models.Patient).filter_by(email=data.email).first()
-    if not patient or patient.password_hash != hash_password(data.password):
+    """Hasta, doktor ve admin aynı endpoint ile giriş yapar; dönen 'role' alanı kim olduğunu söyler."""
+    user = db.query(models.User).filter_by(email=data.email.strip().lower()).first()
+    if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "E-posta veya şifre hatalı")
-    return {"id": patient.id, "full_name": patient.full_name}
+    return token_response(user)
+
+
+@app.get("/me")
+def me(user: models.User = Depends(get_current_user)):
+    """Giriş yapan kullanıcının bilgileri (token geçerli mi kontrolü için de kullanılır)."""
+    return {"id": user.id, "email": user.email, "role": user.role, "full_name": user.full_name,
+            "patient_id": user.patient_id, "doctor_id": user.doctor_id}
 
 
 # ---------- Konum: il / ilçe ----------
@@ -238,11 +250,12 @@ def available_slots(doctor_id: int, day: date_type, db: Session = Depends(get_db
 
 # ---------- Randevu ----------
 @app.post("/appointments", status_code=201)
-def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db)):
-    """Randevu oluşturur. ÇAKIŞMA KONTROLÜ burada yapılır."""
-    # 1) Hasta ve doktor var mı?
-    if not db.get(models.Patient, data.patient_id):
-        raise HTTPException(404, "Hasta bulunamadı")
+def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
+                       user: models.User = Depends(require_role("patient"))):
+    """Randevu oluşturur. ÇAKIŞMA KONTROLÜ burada yapılır.
+    Randevuyu yalnızca giriş yapmış hasta, kendi adına alabilir."""
+    patient_id = user.patient_id
+    # 1) Doktor var mı? (Hasta, token ile doğrulandı)
     doctor = db.get(models.Doctor, data.doctor_id)
     if not doctor:
         raise HTTPException(404, "Doktor bulunamadı")
@@ -259,7 +272,7 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db)):
 
     # 4) Hastanın aynı saatte başka bir randevusu var mı?
     patient_busy = db.query(models.Appointment).filter_by(
-        patient_id=data.patient_id, date=data.date,
+        patient_id=patient_id, date=data.date,
         time=data.time, status="active").first()
     if patient_busy:
         raise HTTPException(409, "Bu saatte zaten başka bir randevunuz var")
@@ -267,7 +280,7 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db)):
     # 5) Hastanın aynı klinikte aktif randevusu var mı? (MHRS kuralı)
     same_branch = (db.query(models.Appointment)
                    .join(models.Doctor, models.Appointment.doctor_id == models.Doctor.id)
-                   .filter(models.Appointment.patient_id == data.patient_id,
+                   .filter(models.Appointment.patient_id == patient_id,
                            models.Appointment.status == "active",
                            models.Appointment.date >= date_type.today(),
                            models.Doctor.branch_id == doctor.branch_id)
@@ -283,13 +296,13 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db)):
 
     try:
         if existing:  # daha önce iptal edilmiş dilim -> yeniden kullan
-            existing.patient_id = data.patient_id
+            existing.patient_id = patient_id
             existing.status = "active"
             existing.created_at = datetime.now()
             appointment = existing
         else:
             appointment = models.Appointment(
-                patient_id=data.patient_id, doctor_id=data.doctor_id,
+                patient_id=patient_id, doctor_id=data.doctor_id,
                 date=data.date, time=data.time)
             db.add(appointment)
         db.commit()
@@ -309,18 +322,32 @@ def appointment_json(a: models.Appointment):
             "date": a.date, "time": a.time.strftime("%H:%M"), "status": a.status}
 
 
-@app.get("/patients/{patient_id}/appointments")
-def patient_appointments(patient_id: int, db: Session = Depends(get_db)):
-    rows = db.query(models.Appointment).filter_by(patient_id=patient_id).order_by(
+@app.get("/me/appointments")
+def my_appointments(db: Session = Depends(get_db),
+                    user: models.User = Depends(require_role("patient"))):
+    """Giriş yapan hastanın randevuları (başkasınınkini görmek mümkün değil)."""
+    rows = db.query(models.Appointment).filter_by(patient_id=user.patient_id).order_by(
         models.Appointment.date.desc(), models.Appointment.time.desc()).all()
     return [appointment_json(a) for a in rows]
 
 
 @app.patch("/appointments/{appointment_id}/cancel")
-def cancel_appointment(appointment_id: int, db: Session = Depends(get_db)):
+def cancel_appointment(appointment_id: int, db: Session = Depends(get_db),
+                       user: models.User = Depends(get_current_user)):
+    """Hasta kendi randevusunu, doktor kendi hastasının randevusunu, admin her randevuyu iptal edebilir."""
     appointment = db.get(models.Appointment, appointment_id)
     if not appointment:
         raise HTTPException(404, "Randevu bulunamadı")
+    allowed = (
+        (user.role == "patient" and appointment.patient_id == user.patient_id)
+        or (user.role == "doctor" and appointment.doctor_id == user.doctor_id)
+        or user.role == "admin"
+    )
+    if not allowed:
+        # Başkasının randevusunun var olup olmadığını da belli etmemek için 404 dönülür
+        raise HTTPException(404, "Randevu bulunamadı")
+    if appointment.status == "cancelled":
+        raise HTTPException(400, "Bu randevu zaten iptal edilmiş")
     appointment.status = "cancelled"
     db.commit()
     return {"id": appointment.id, "status": appointment.status}
