@@ -2,7 +2,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 # hospital.db adında bir SQLite dosyası kullanacağız
-DATABASE_URL = "sqlite:///./hospital.db"
+import os
+
+# Varsayılan: backend klasöründeki hospital.db. Testler kendi geçici veritabanını kullanır.
+DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./hospital.db")
 
 # engine: veritabanına bağlantıyı yöneten nesne
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})

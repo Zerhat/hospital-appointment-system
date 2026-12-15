@@ -59,6 +59,7 @@ class Doctor(Base):
     hospital = relationship("Hospital", back_populates="doctors")
     working_hours = relationship("WorkingHour", back_populates="doctor")
     appointments = relationship("Appointment", back_populates="doctor")
+    user = relationship("User", back_populates="doctor", uselist=False)
 
     @property
     def display_name(self):
@@ -78,14 +79,39 @@ class WorkingHour(Base):
 
 # ---------- Hasta, randevu, muayene geçmişi ----------
 class Patient(Base):
+    """Hasta profili. Giriş bilgileri (e-posta, şifre) User tablosunda tutulur."""
     __tablename__ = "patients"
     id = Column(Integer, primary_key=True)
     full_name = Column(String(100), nullable=False)
-    email = Column(String(100), unique=True, nullable=False)
-    password_hash = Column(String(255), nullable=False)
 
     appointments = relationship("Appointment", back_populates="patient")
     records = relationship("MedicalRecord", back_populates="patient")
+    user = relationship("User", back_populates="patient", uselist=False)
+
+
+# ---------- Kullanıcı hesabı (giriş + rol) ----------
+class User(Base):
+    """Sisteme giriş yapan herkes: hasta, doktor veya admin.
+    role = "patient" ise patient_id, role = "doctor" ise doctor_id dolu olur."""
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String(100), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)        # bcrypt
+    role = Column(String(20), nullable=False)                  # patient / doctor / admin
+    patient_id = Column(Integer, ForeignKey("patients.id"), unique=True)
+    doctor_id = Column(Integer, ForeignKey("doctors.id"), unique=True)
+    created_at = Column(DateTime, default=datetime.now)
+
+    patient = relationship("Patient", back_populates="user")
+    doctor = relationship("Doctor", back_populates="user")
+
+    @property
+    def full_name(self):
+        if self.patient:
+            return self.patient.full_name
+        if self.doctor:
+            return self.doctor.display_name
+        return "Admin"
 
 
 class Appointment(Base):
