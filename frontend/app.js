@@ -84,6 +84,7 @@ const I18N = {
     cancelYes: "İptal Et",
     cancelledToast: "Randevunuz iptal edildi",
     genericError: "İşlem başarısız oldu",
+    staffSoon: "Doktor ve yönetici ekranları yakında eklenecek. Şimdilik yalnızca hasta hesaplarıyla giriş yapılabilir.",
     navTriage: "Ön Triyaj",
     aiTag: "Yapay Zekâ",
     triageSub: "Şikâyetinizi kendi cümlelerinizle yazın; size uygun polikliniği önerelim.",
@@ -185,6 +186,7 @@ const I18N = {
     cancelYes: "Cancel Appointment",
     cancelledToast: "Your appointment has been cancelled",
     genericError: "Operation failed",
+    staffSoon: "Doctor and admin screens are coming soon. For now, only patient accounts can sign in.",
     navTriage: "Pre-Triage",
     aiTag: "AI",
     triageSub: "Describe your complaint in your own words and we will suggest a suitable clinic.",
@@ -253,6 +255,14 @@ const ERROR_EN = {
   "Seçilen saat doktorun çalışma saatleri dışında": "The selected time is outside the doctor's working hours",
   "En fazla 14 gün sonrasına randevu alınabilir": "Appointments can be made at most 14 days in advance",
   "Lütfen şikâyetinizi biraz daha ayrıntılı yazın": "Please describe your complaint in a bit more detail",
+  "Bu işlem için giriş yapmalısınız": "Please sign in to continue",
+  "Oturumunuzun süresi doldu, lütfen tekrar giriş yapın": "Your session has expired, please sign in again",
+  "Geçersiz oturum, lütfen tekrar giriş yapın": "Invalid session, please sign in again",
+  "Bu işlem için yetkiniz yok": "You are not allowed to do this",
+  "Şifre en az 6 karakter olmalıdır": "The password must be at least 6 characters",
+  "Şifre en fazla 72 bayt olabilir": "The password is too long",
+  "Ad soyad ve geçerli bir e-posta girin": "Enter your full name and a valid e-mail address",
+  "Bu randevu zaten iptal edilmiş": "This appointment is already cancelled",
   "Şikâyet metni en fazla 1000 karakter olabilir": "The complaint can be at most 1000 characters",
 };
 
@@ -370,8 +380,16 @@ function initials(name) {
 }
 
 async function api(path, options = {}) {
-  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  const headers = { "Content-Type": "application/json" };
+  // Giriş yapılmışsa JWT token her isteğe eklenir; backend kullanıcıyı buradan tanır
+  if (patient && patient.access_token) headers.Authorization = `Bearer ${patient.access_token}`;
+  const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && patient) {
+    // Token süresi dolmuş ya da geçersiz: oturumu kapatıp giriş ekranına dön
+    logout();
+    toast(typeof data.detail === "string" ? trError(data.detail) : t("genericError"), "error");
+  }
   if (!res.ok) throw new Error(typeof data.detail === "string" ? trError(data.detail) : t("genericError"));
   return data;
 }
@@ -402,10 +420,17 @@ function closeModal() { $("modal").classList.add("hidden"); }
 $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 
 // ---------- Oturum ----------
+// patient = /login veya /register cevabı: {access_token, role, full_name, patient_id, doctor_id}
 let patient = null;
-function saveSession(p) { patient = p; try { localStorage.setItem("has_patient", JSON.stringify(p)); } catch (e) {} }
-function loadSession() { try { return JSON.parse(localStorage.getItem("has_patient")); } catch (e) { return null; } }
-function clearSession() { patient = null; try { localStorage.removeItem("has_patient"); } catch (e) {} }
+function saveSession(p) { patient = p; try { localStorage.setItem("has_session", JSON.stringify(p)); } catch (e) {} }
+function loadSession() {
+  try {
+    localStorage.removeItem("has_patient");               // token'sız eski oturum biçimi
+    const s = JSON.parse(localStorage.getItem("has_session"));
+    return s && s.access_token ? s : null;
+  } catch (e) { return null; }
+}
+function clearSession() { patient = null; try { localStorage.removeItem("has_session"); } catch (e) {} }
 
 // =========================================================
 // 4) GİRİŞ / KAYIT
@@ -425,6 +450,12 @@ document.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("cl
 async function handleAuth(path, body) {
   try {
     const p = await api(path, { method: "POST", body: JSON.stringify(body) });
+    if (p.role !== "patient") {
+      // Doktor ve admin ekranları henüz hazır değil (final sürümde eklenecek)
+      $("authMsg").textContent = t("staffSoon");
+      $("authMsg").className = "form-msg error";
+      return;
+    }
     saveSession(p);
     enterApp();
   } catch (err) {
@@ -444,11 +475,12 @@ $("registerForm").addEventListener("submit", (e) => {
   });
 });
 
-$("logoutBtn").addEventListener("click", () => {
+function logout() {
   clearSession();
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");
-});
+}
+$("logoutBtn").addEventListener("click", logout);
 
 function enterApp() {
   $("authView").classList.add("hidden");
@@ -501,7 +533,7 @@ function isUpcoming(a) {
 }
 
 async function loadNextAppointment() {
-  const rows = await api(`/patients/${patient.id}/appointments`);
+  const rows = await api("/me/appointments");
   const upcoming = rows.filter(isUpcoming).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   $("nextAppointment").innerHTML = upcoming.length
     ? appointmentCard(upcoming[0], false)
@@ -791,7 +823,7 @@ async function book(time) {
   try {
     const a = await api("/appointments", {
       method: "POST",
-      body: JSON.stringify({ patient_id: patient.id, doctor_id: state.doctor.id, date: state.day, time }),
+      body: JSON.stringify({ doctor_id: state.doctor.id, date: state.day, time }),
     });
     openModal(`
       <div class="modal-icon green" data-icon="check"></div>
@@ -955,7 +987,7 @@ function appointmentCard(a, withCancel = true) {
 }
 
 async function loadMyAppointments() {
-  const rows = await api(`/patients/${patient.id}/appointments`);
+  const rows = await api("/me/appointments");
   const list = myFilter === "active"
     ? rows.filter(isUpcoming).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     : rows.filter((a) => !isUpcoming(a));
@@ -986,4 +1018,8 @@ async function loadMyAppointments() {
 hydrateIcons();
 applyStaticTexts();
 const saved = loadSession();
-if (saved) { patient = saved; enterApp(); }
+if (saved) {
+  // Kayıtlı oturumun token'ı hâlâ geçerli mi? Geçersizse api() oturumu kapatır.
+  patient = saved;
+  api("/me").then(enterApp).catch(() => {});
+}
