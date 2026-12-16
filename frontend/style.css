@@ -487,3 +487,118 @@ svg { width: 1em; height: 1em; flex-shrink: 0; }
     font-size: 1rem;
   }
 }
+/* Doktor randevularım butonu */
+#doctorAppointmentsBtn {
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+#doctorAppointmentsBtn:hover {
+  background: var(--green-soft);
+}
+
+/* Randevu tarihi seçme alanı */
+.doctor-filter {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.doctor-filter input {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+}
+
+/* Doktorun günlük randevu kartları */
+.doctor-appointment-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 16px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.doctor-appointment-info {
+  flex: 1;
+}
+
+.doctor-appointment-time {
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+.doctor-status {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.doctor-status.active {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.doctor-status.cancelled {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.doctor-status.completed {
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+/* Çalışma saatleri kartı */
+#doctorHoursBtn {
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+
+#doctorHoursBtn:hover {
+  background: var(--green-soft);
+}
+
+.doctor-card-title {
+  display: block;
+  font-size: 1.15rem;
+  margin-bottom: 6px;
+}
+
+/* Haftalık çalışma saatleri satırları */
+.doctor-hour-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.doctor-hour-row input,
+.doctor-hour-row select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+}
+
+/* Telefon ekranlarında saat alanlarını düzenle */
+@media (max-width: 600px) {
+  .doctor-hour-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

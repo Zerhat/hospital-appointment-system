@@ -8,6 +8,36 @@
 // =========================================================
 const I18N = {
   tr: {
+    doctorHoursInvalidTime: "Saatleri eksiksiz ve 30 dakikalık dilimlere uygun giriniz. Örneğin 09:00 veya 09:30.",
+        // Çalışma saatleri ekranındaki metinler
+    doctorHoursHint: "Haftalık çalışma saatlerinizi düzenleyin. Kaydederken haftanın tüm saatleri güncellenir.",
+    doctorAddHour: "+ Saat Ekle",
+    doctorSaveHours: "Değişiklikleri Kaydet",
+    doctorDay: "Gün",
+    doctorStartTime: "Başlangıç",
+    doctorEndTime: "Bitiş",
+    doctorRemoveHour: "Sil",
+    doctorHoursSaved: "Çalışma saatleri kaydedildi.",
+    doctorHoursLoading: "Çalışma saatleri yükleniyor...",
+    doctorMonday: "Pazartesi",
+    doctorTuesday: "Salı",
+    doctorWednesday: "Çarşamba",
+    doctorThursday: "Perşembe",
+    doctorFriday: "Cuma",
+    doctorSaturday: "Cumartesi",
+    doctorSunday: "Pazar",
+        // Doktor randevu ekranındaki metinler
+    doctorDailyAppointments: "Günlük Randevular",
+    doctorDate: "Randevu Tarihi",
+    doctorShowAppointments: "Randevuları Göster",
+    doctorNoAppointments: "Seçilen tarihte randevu bulunmuyor.",
+    doctorOnLeave: "Bu tarihte izinlisiniz.",
+    doctorLoadingAppointments: "Randevular yükleniyor...",
+    doctorComplaint: "Hasta şikâyeti",
+    doctorSuggestedBranch: "Önerilen klinik",
+    doctorStatusActive: "Aktif",
+    doctorStatusCancelled: "İptal Edildi",
+    doctorStatusCompleted: "Tamamlandı",
         // Doktor panelindeki Türkçe metinler
     doctorPanel: "Doktor Paneli",
     doctorPanelSub: "Randevularınızı ve hasta bilgilerinizi yönetin.",
@@ -123,6 +153,36 @@ const I18N = {
     daysShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
   },
   en: {
+    doctorHoursInvalidTime: "Please enter valid times in 30-minute intervals, such as 09:00 or 09:30.",
+        // Çalışma saatleri İngilizce metinleri
+    doctorHoursHint: "Manage your weekly working hours. Saving updates the entire weekly schedule.",
+    doctorAddHour: "+ Add Hours",
+    doctorSaveHours: "Save Changes",
+    doctorDay: "Day",
+    doctorStartTime: "Start",
+    doctorEndTime: "End",
+    doctorRemoveHour: "Remove",
+    doctorHoursSaved: "Working hours saved successfully.",
+    doctorHoursLoading: "Loading working hours...",
+    doctorMonday: "Monday",
+    doctorTuesday: "Tuesday",
+    doctorWednesday: "Wednesday",
+    doctorThursday: "Thursday",
+    doctorFriday: "Friday",
+    doctorSaturday: "Saturday",
+    doctorSunday: "Sunday",
+        // Doktor randevu ekranındaki İngilizce metinler
+    doctorDailyAppointments: "Daily Appointments",
+    doctorDate: "Appointment Date",
+    doctorShowAppointments: "Show Appointments",
+    doctorNoAppointments: "No appointments on the selected date.",
+    doctorOnLeave: "You are on leave on this date.",
+    doctorLoadingAppointments: "Loading appointments...",
+    doctorComplaint: "Patient complaint",
+    doctorSuggestedBranch: "Suggested clinic",
+    doctorStatusActive: "Active",
+    doctorStatusCancelled: "Cancelled",
+    doctorStatusCompleted: "Completed",
         // Doktor panelindeki İngilizce metinler
     doctorPanel: "Doctor Panel",
     doctorPanelSub: "Manage your appointments and patient information.",
@@ -313,8 +373,26 @@ function trDoctor(name) {
   for (const [tr, en] of TITLE_EN) if (name.startsWith(tr)) return en + name.slice(tr.length);
   return name;
 }
-const trError = (msg) => (lang === "en" ? ERROR_EN[msg] || msg : msg);
+// Backend hata mesajlarını seçilen dile göre göster
+function trError(msg) {
+  if (lang !== "en") return msg;
 
+  // Randevu sayısı ve tarihi içeren çakışma mesajı
+  const conflict = msg.match(
+    /^Yeni çalışma saatlerinin dışında kalan (\d+) aktif randevunuz var (.*)$/
+  );
+
+  if (conflict) {
+    const details = conflict[2].replace(
+      "Önce bu randevuları iptal edin.",
+      "Please cancel these appointments first."
+    );
+
+    return `You have ${conflict[1]} active appointment(s) outside the new working hours ${details}`;
+  }
+
+  return ERROR_EN[msg] || msg;
+}
 function applyStaticTexts() {
   document.documentElement.lang = lang;
   document.title = t("pageTitle");
@@ -418,7 +496,13 @@ async function api(path, options = {}) {
     logout();
     toast(typeof data.detail === "string" ? trError(data.detail) : t("genericError"), "error");
   }
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? trError(data.detail) : t("genericError"));
+    // Hata mesajının orijinal halini de sakla
+  if (!res.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "";
+    const error = new Error(detail ? trError(detail) : t("genericError"));
+    error.serverDetail = detail;
+    throw error;
+  }
   return data;
 }
 
@@ -515,6 +599,309 @@ function logout() {
 $("logoutBtn").addEventListener("click", logout);
 $("doctorLogoutBtn").addEventListener("click", logout);
 
+// Doktorun günlük randevularını getir
+let doctorAppointmentRequest = 0;
+
+async function loadDoctorAppointments(day = "") {
+  if (!patient || patient.role !== "doctor") return;
+
+  const session = patient;
+  const request = ++doctorAppointmentRequest;
+  const list = $("doctorAppointmentList");
+  const msg = $("doctorAppointmentMsg");
+
+  list.innerHTML = "";
+  msg.textContent = t("doctorLoadingAppointments");
+
+  try {
+    const path = day
+      ? "/doctor/appointments?day=" + encodeURIComponent(day)
+      : "/doctor/appointments";
+
+    const data = await api(path);
+
+    // Eski isteklerin yeni ekrandaki verileri değiştirmesini önle
+    if (patient !== session || request !== doctorAppointmentRequest) return;
+
+    $("doctorDate").value = data.date;
+    msg.textContent = "";
+
+    // Doktor seçilen tarihte izinliyse bilgi göster
+    if (data.on_leave) {
+      msg.textContent = t("doctorOnLeave");
+    }
+
+    // Randevu yoksa bilgilendirme mesajı göster
+    if (data.appointments.length === 0) {
+      if (!data.on_leave) {
+        msg.textContent = t("doctorNoAppointments");
+      }
+      return;
+    }
+
+    data.appointments.forEach((appointment) => {
+      renderDoctorAppointment(appointment, list);
+    });
+
+  } catch (error) {
+    if (patient === session && request === doctorAppointmentRequest) {
+      msg.textContent = error.message;
+    }
+  }
+}
+// Gelen randevu bilgilerini ekranda göster
+function renderDoctorAppointment(appointment, list) {
+  const row = document.createElement("div");
+  row.className = "doctor-appointment-row";
+
+  const time = document.createElement("span");
+  time.className = "doctor-appointment-time";
+  time.textContent = appointment.time;
+
+  const info = document.createElement("div");
+  info.className = "doctor-appointment-info";
+
+  const name = document.createElement("b");
+  name.textContent = appointment.patient_name;
+  info.appendChild(name);
+
+  // Hastanın şikâyeti varsa göster
+  if (appointment.complaint) {
+    const complaint = document.createElement("p");
+    complaint.className = "muted";
+    complaint.textContent =
+      t("doctorComplaint") + ": " + appointment.complaint;
+    info.appendChild(complaint);
+  }
+
+  // Yapay zekânın önerdiği klinik
+  if (appointment.suggested_branch) {
+    const branch = document.createElement("p");
+    branch.className = "muted";
+    branch.textContent =
+      t("doctorSuggestedBranch") + ": " + appointment.suggested_branch;
+    info.appendChild(branch);
+  }
+
+  // Randevunun durumunu belirle
+  const status = document.createElement("span");
+  status.className = "doctor-status " + appointment.status;
+
+  if (appointment.status === "active") {
+    status.textContent = t("doctorStatusActive");
+  } else if (appointment.status === "cancelled") {
+    status.textContent = t("doctorStatusCancelled");
+  } else if (appointment.status === "completed") {
+    status.textContent = t("doctorStatusCompleted");
+  } else {
+    status.textContent = appointment.status;
+  }
+
+  row.appendChild(time);
+  row.appendChild(info);
+  row.appendChild(status);
+
+  list.appendChild(row);
+}
+// Seçilen tarihin randevularını getir
+$("doctorDateForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  loadDoctorAppointments($("doctorDate").value);
+});
+
+// Randevularım kartına basınca listeye git
+$("doctorAppointmentsBtn").addEventListener("click", () => {
+  $("doctorAppointmentsSection").scrollIntoView({
+    behavior: "smooth"
+  });
+});
+// Haftanın günleri
+const doctorWeekDays = [
+  "doctorMonday",
+  "doctorTuesday",
+  "doctorWednesday",
+  "doctorThursday",
+  "doctorFriday",
+  "doctorSaturday",
+  "doctorSunday"
+];
+
+let doctorHoursReady = false;
+let doctorHoursBusy = false;
+
+// Çalışma saatleri mesajını göster
+function doctorHoursMessage(key, error = null) {
+  const msg = $("doctorHoursMsg");
+
+  delete msg.dataset.errorDetail;
+  delete msg.dataset.i18n;
+
+  if (error && error.serverDetail) {
+    msg.dataset.errorDetail = error.serverDetail;
+    msg.textContent = trError(error.serverDetail);
+  } else {
+    const messageKey = error ? "genericError" : key;
+    msg.dataset.i18n = messageKey;
+    msg.textContent = t(messageKey);
+  }
+}
+// İşlem sırasında formun tekrar kullanılmasını engelle
+function setDoctorHoursBusy(busy) {
+  doctorHoursBusy = busy;
+
+  $("doctorHoursForm")
+    .querySelectorAll("button, input, select")
+    .forEach((el) => {
+      el.disabled = busy || !doctorHoursReady;
+    });
+}
+
+// Yeni çalışma saati satırı oluştur
+function addDoctorHourRow(hour = { weekday: 0, start: "09:00", end: "17:00" }) {
+  const row = document.createElement("div");
+  row.className = "doctor-hour-row";
+
+  row.innerHTML = `
+    <label class="select-field">
+      <span data-i18n="doctorDay">${t("doctorDay")}</span>
+      <select class="hour-day"></select>
+    </label>
+
+    <label class="select-field">
+      <span data-i18n="doctorStartTime">${t("doctorStartTime")}</span>
+      <input type="time" class="hour-start" step="1800" required>
+    </label>
+
+    <label class="select-field">
+      <span data-i18n="doctorEndTime">${t("doctorEndTime")}</span>
+      <input type="time" class="hour-end" step="1800" required>
+    </label>
+
+    <button type="button" class="btn btn-outline-red"
+      data-i18n="doctorRemoveHour">${t("doctorRemoveHour")}</button>
+  `;
+
+  const select = row.querySelector(".hour-day");
+
+  doctorWeekDays.forEach((day, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.dataset.i18n = day;
+    option.textContent = t(day);
+    select.appendChild(option);
+  });
+
+  select.value = hour.weekday;
+  row.querySelector(".hour-start").value = hour.start;
+  row.querySelector(".hour-end").value = hour.end;
+
+  // Sil butonuna basınca satırı kaldır
+  row.querySelector("button").addEventListener("click", () => {
+    row.remove();
+  });
+
+  $("doctorHoursList").appendChild(row);
+}
+// Doktorun mevcut çalışma saatlerini getir
+async function loadDoctorHours() {
+  if (!patient || patient.role !== "doctor") return;
+
+  const session = patient;
+
+  doctorHoursReady = false;
+  $("doctorHoursList").innerHTML = "";
+  doctorHoursMessage("doctorHoursLoading");
+  setDoctorHoursBusy(true);
+
+  try {
+    const hours = await api("/doctor/working-hours");
+
+    if (patient !== session) return;
+
+    hours.forEach((hour) => {
+      addDoctorHourRow(hour);
+    });
+
+    doctorHoursReady = true;
+    $("doctorHoursMsg").textContent = "";
+    delete $("doctorHoursMsg").dataset.i18n;
+
+  } catch (error) {
+    if (patient === session) {
+doctorHoursMessage("", error);    }
+  } finally {
+    if (patient === session) {
+      setDoctorHoursBusy(false);
+    }
+  }
+}
+// Haftalık çalışma saatlerini kaydet
+$("doctorHoursForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!patient || patient.role !== "doctor") return;
+  if (!doctorHoursReady || doctorHoursBusy) return;
+  // Girilen saatlerin geçerli olup olmadığını kontrol et
+  const timeInputs = $("doctorHoursList").querySelectorAll('input[type="time"]');
+
+  for (const input of timeInputs) {
+    if (!input.validity.valid) {
+      doctorHoursMessage("doctorHoursInvalidTime");
+      return;
+    }
+  }
+  const session = patient;
+  const hours = [];
+
+  // Ekrandaki tüm çalışma saatlerini al
+  document.querySelectorAll(".doctor-hour-row").forEach((row) => {
+    hours.push({
+      weekday: Number(row.querySelector(".hour-day").value),
+      start: row.querySelector(".hour-start").value,
+      end: row.querySelector(".hour-end").value
+    });
+  });
+
+  setDoctorHoursBusy(true);
+
+  try {
+    await api("/doctor/working-hours", {
+      method: "PUT",
+      body: JSON.stringify({ hours: hours })
+    });
+
+    if (patient === session) {
+      doctorHoursMessage("doctorHoursSaved");
+    }
+
+  } catch (error) {
+    if (patient === session) {
+doctorHoursMessage("", error);    }
+  } finally {
+    if (patient === session) {
+      setDoctorHoursBusy(false);
+    }
+  }
+});
+
+// Yeni çalışma saati ekle
+$("addDoctorHour").addEventListener("click", () => {
+  if (doctorHoursReady && !doctorHoursBusy) {
+    addDoctorHourRow();
+  }
+});
+
+// Çalışma saatleri kartına basınca ilgili bölüme git
+$("doctorHoursBtn").addEventListener("click", () => {
+  $("doctorHoursSection").scrollIntoView({
+    behavior: "smooth"
+  });
+
+  if (!doctorHoursReady && !doctorHoursBusy) {
+    loadDoctorHours();
+  }
+});
+
 // Kullanıcının rolüne göre ilgili paneli aç
 function enterApp() {
   if (!patient) return;
@@ -531,6 +918,11 @@ function enterApp() {
     $("doctorGreeting").textContent = t("greeting", {
       name: trDoctor(patient.full_name)
     });
+
+  // Doktor giriş yaptığında bugünkü randevuları getir
+  loadDoctorAppointments();
+// Doktorun haftalık çalışma saatlerini getir
+loadDoctorHours();
 
   } else if (patient.role === "patient") {
     $("doctorView").classList.add("hidden");
@@ -568,11 +960,19 @@ document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("clic
 
 // Dil değişince ekrandaki dinamik içerikleri yeniden çiz
 function refreshDynamicTexts() {
-    // Doktor panelinde karşılama yazısını güncelle
+  // Doktor panelindeki dinamik metinleri güncelle
   if (patient.role === "doctor") {
     $("doctorGreeting").textContent = t("greeting", {
       name: trDoctor(patient.full_name)
     });
+
+    loadDoctorAppointments($("doctorDate").value);
+        // Dil değiştiğinde mevcut hata mesajını yeniden çevir
+    const hoursMsg = $("doctorHoursMsg");
+
+    if (hoursMsg.dataset.errorDetail) {
+      hoursMsg.textContent = trError(hoursMsg.dataset.errorDetail);
+    }
     return;
   }
   $("greeting").textContent = t("greeting", { name: patient.full_name.split(" ")[0] });

@@ -317,17 +317,19 @@
     <!-- Doktorun işlem yapabileceği alanlar -->
     <section class="doctor-grid">
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="calendar"></span>
-        <h2 data-i18n="doctorAppointments"></h2>
-        <p class="muted" data-i18n="doctorAppointmentsSub"></p>
-      </div>
+      <!-- Randevular bölümüne gitme butonu -->
+<button type="button" class="panel doctor-menu-card" id="doctorAppointmentsBtn">
+  <span class="action-icon" data-icon="calendar"></span>
+  <h2 data-i18n="doctorAppointments"></h2>
+  <p class="muted" data-i18n="doctorAppointmentsSub"></p>
+</button>
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="calendar"></span>
-        <h2 data-i18n="workingHours"></h2>
-        <p class="muted" data-i18n="workingHoursSub"></p>
-      </div>
+      <!-- Çalışma saatleri bölümüne gitme butonu -->
+<button type="button" class="panel doctor-menu-card" id="doctorHoursBtn">
+  <span class="action-icon" data-icon="calendar"></span>
+  <b class="doctor-card-title" data-i18n="workingHours"></b>
+  <span class="muted" data-i18n="workingHoursSub"></span>
+</button>
 
       <div class="panel doctor-menu-card">
         <span class="action-icon" data-icon="user"></span>
@@ -344,13 +346,59 @@
     </section>
 
     <!-- Günlük randevuların gösterileceği bölüm -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2 data-i18n="todayAppointments"></h2>
-      </div>
+<section class="panel" id="doctorAppointmentsSection">
 
-      <p class="muted" data-i18n="doctorDataPending"></p>
-    </section>
+  <div class="panel-head">
+    <h2 data-i18n="doctorDailyAppointments"></h2>
+  </div>
+
+  <!-- Doktorun randevu tarihini seçtiği alan -->
+  <form class="doctor-filter" id="doctorDateForm">
+    <label class="select-field">
+      <span data-i18n="doctorDate"></span>
+      <input type="date" id="doctorDate" required>
+    </label>
+
+    <button type="submit" class="btn btn-green"
+      data-i18n="doctorShowAppointments">
+    </button>
+  </form>
+
+  <!-- İzin ve hata mesajları -->
+  <p id="doctorAppointmentMsg" class="muted" aria-live="polite"></p>
+
+  <!-- Backend'den gelen randevular burada listelenecek -->
+  <div id="doctorAppointmentList"></div>
+
+</section>
+<!-- Doktorun haftalık çalışma saatleri -->
+<section class="panel" id="doctorHoursSection">
+
+  <div class="panel-head">
+    <h2 data-i18n="workingHours"></h2>
+    <p class="muted" data-i18n="doctorHoursHint"></p>
+  </div>
+
+  <form id="doctorHoursForm" novalidate>
+
+    <!-- Çalışma saatleri burada listelenecek -->
+    <div id="doctorHoursList"></div>
+
+    <div class="doctor-filter">
+      <button type="button" class="btn btn-ghost"
+        id="addDoctorHour" data-i18n="doctorAddHour">
+      </button>
+
+      <button type="submit" class="btn btn-green"
+        id="saveDoctorHours" data-i18n="doctorSaveHours">
+      </button>
+    </div>
+
+  </form>
+
+  <p id="doctorHoursMsg" class="muted" aria-live="polite"></p>
+
+</section>
 
   </main>
 </div>
