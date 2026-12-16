@@ -19,7 +19,7 @@ uvicorn main:app --reload
 | Rol | E-posta | Şifre |
 | --- | --- | --- |
 | Hasta | hasta@test.com, hasta2@test.com | 123456 |
-| Doktor | doktor@test.com | 123456 |
+| Doktor | doktor@test.com (Kardiyoloji), doktor2@test.com (Dahiliye) | 123456 |
 | Admin | admin@test.com | admin123 |
 
 ## Testler

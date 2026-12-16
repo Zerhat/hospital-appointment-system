@@ -60,11 +60,23 @@ class Doctor(Base):
     working_hours = relationship("WorkingHour", back_populates="doctor")
     appointments = relationship("Appointment", back_populates="doctor")
     user = relationship("User", back_populates="doctor", uselist=False)
+    leaves = relationship("DoctorLeave", back_populates="doctor")
 
     @property
     def display_name(self):
         return f"{self.title} {self.full_name}"
+class DoctorLeave(Base):
+    """Doktorun izinli olduğu gün. O gün hiç boş saat gösterilmez, randevu alınamaz."""
+    __tablename__ = "doctor_leaves"
+    id = Column(Integer, primary_key=True)
+    doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False, index=True)
+    date = Column(Date, nullable=False)
+    reason = Column(String(200))
+    created_at = Column(DateTime, default=datetime.now)
 
+    doctor = relationship("Doctor", back_populates="leaves")
+
+    __table_args__ = (UniqueConstraint("doctor_id", "date", name="uq_doctor_leave_day"),)
 
 class WorkingHour(Base):
     __tablename__ = "working_hours"
@@ -83,6 +95,7 @@ class Patient(Base):
     __tablename__ = "patients"
     id = Column(Integer, primary_key=True)
     full_name = Column(String(100), nullable=False)
+    birth_date = Column(Date, nullable=True)   # profilde girilir; yaş buradan hesaplanır
 
     appointments = relationship("Appointment", back_populates="patient")
     records = relationship("MedicalRecord", back_populates="patient")
@@ -121,11 +134,14 @@ class Appointment(Base):
     doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False, index=True)
     date = Column(Date, nullable=False)
     time = Column(Time, nullable=False)
-    status = Column(String(20), default="active")   # active / cancelled
+    status = Column(String(20), default="active")   # active / cancelled / completed (muayene yapıldı)
+    complaint = Column(String(1000), nullable=True)        # triyajda yazılan şikâyet (isteğe bağlı)
+    suggested_branch = Column(String(100), nullable=True)  # triyajın önerdiği klinik
     created_at = Column(DateTime, default=datetime.now)
 
     patient = relationship("Patient", back_populates="appointments")
     doctor = relationship("Doctor", back_populates="appointments")
+    record = relationship("MedicalRecord", back_populates="appointment", uselist=False)
 
     # ÇAKIŞMA ENGELİ: aynı doktor + aynı gün + aynı saat sadece 1 kez olabilir
     __table_args__ = (
@@ -138,9 +154,11 @@ class MedicalRecord(Base):
     id = Column(Integer, primary_key=True)
     patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
     doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False)
-    appointment_id = Column(Integer, ForeignKey("appointments.id"))
+    appointment_id = Column(Integer, ForeignKey("appointments.id"), unique=True)  # her randevuya en fazla 1 kayıt
     diagnosis = Column(String(255))
     notes = Column(Text)
     created_at = Column(DateTime, default=datetime.now)
 
     patient = relationship("Patient", back_populates="records")
+    doctor = relationship("Doctor")
+    appointment = relationship("Appointment", back_populates="record")

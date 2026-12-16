@@ -289,6 +289,8 @@ const ERROR_EN = {
   "Şifre en fazla 72 bayt olabilir": "The password is too long",
   "Ad soyad ve geçerli bir e-posta girin": "Enter your full name and a valid e-mail address",
   "Bu randevu zaten iptal edilmiş": "This appointment is already cancelled",
+  "Doktor bu tarihte izinli": "The doctor is on leave on this date",
+  "Muayenesi yapılmış randevu iptal edilemez": "A completed appointment cannot be cancelled",
   "Şikâyet metni en fazla 1000 karakter olabilir": "The complaint can be at most 1000 characters",
 };
 
@@ -884,10 +886,13 @@ function confirmBooking(time) {
 
 async function book(time) {
   try {
-    const a = await api("/appointments", {
-      method: "POST",
-      body: JSON.stringify({ doctor_id: state.doctor.id, date: state.day, time }),
-    });
+    const body = { doctor_id: state.doctor.id, date: state.day, time };
+    // Hasta triyajdan geldiyse ve aynı klinikte randevu alıyorsa şikâyeti de gönder
+    if (triageNote && Number($("branchSelect").value) === triageNote.branchId) {
+      body.complaint = triageNote.complaint;
+      body.suggested_branch = triageNote.suggested_branch;
+    }
+    const a = await api("/appointments", { method: "POST", body: JSON.stringify(body) });
     openModal(`
       <div class="modal-icon green" data-icon="check"></div>
       <h3>${t("bookedTitle")}</h3>
@@ -912,6 +917,7 @@ async function book(time) {
 // 7b) ÖN TRİYAJ (LLM)
 // =========================================================
 let pendingBranch = null;   // {id, name}: triyajdan randevu sayfasına taşınan klinik
+let triageNote = null;      // triyajdan gelinirse randevuyla birlikte gönderilecek şikâyet
 let lastTriage = null;
 
 function renderBranchHint() {
@@ -958,6 +964,8 @@ $("triageBtn").addEventListener("click", async () => {
 
 function goBookWithBranch(id, name) {
   pendingBranch = { id, name };
+  triageNote = { branchId: id, complaint: $("triageText").value.trim(),
+  suggested_branch: lastTriage && lastTriage.branch };
   renderBranchHint();
   setStep(1);
   showPage("bookPage");
