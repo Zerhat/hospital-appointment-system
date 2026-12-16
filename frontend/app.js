@@ -263,6 +263,8 @@ const ERROR_EN = {
   "Şifre en fazla 72 bayt olabilir": "The password is too long",
   "Ad soyad ve geçerli bir e-posta girin": "Enter your full name and a valid e-mail address",
   "Bu randevu zaten iptal edilmiş": "This appointment is already cancelled",
+  "Doktor bu tarihte izinli": "The doctor is on leave on this date",
+  "Muayenesi yapılmış randevu iptal edilemez": "A completed appointment cannot be cancelled",
   "Şikâyet metni en fazla 1000 karakter olabilir": "The complaint can be at most 1000 characters",
 };
 
