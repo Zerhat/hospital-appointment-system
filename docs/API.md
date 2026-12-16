@@ -49,6 +49,8 @@ Authorization: Bearer <access_token>
 | `GET /me/appointments` | Evet | `patient` |
 | `PATCH /appointments/{id}/cancel` | Evet | sahibi olan hasta, ilgili doktor, admin |
 | `GET /me/records` | Evet | `patient` (kendi muayene geçmişi) |
+| `GET /me/profile` | Evet | `patient` (ad, e-posta, doğum tarihi, yaş, randevu özeti) |
+| `PATCH /me/profile` gövde: `{full_name?, birth_date?}` | Evet | `patient` |
 
 Doktor paneli endpoint'leri (`/doctor/...`) bir sonraki backend adımında bu dosyaya eklenecek.
 
@@ -77,7 +79,13 @@ Hepsi giriş ve **`doctor`** rolü ister (`doktor@test.com`, `doktor2@test.com`)
 
 **Frontend'de yapılacaklar (Rümeysa):** doktor girişinde (`role === "doctor"`) şu an "yakında" mesajı çıkıyor (`app.js` → `handleAuth`). Doktor paneli ekranları bu endpoint'lerle yapılabilir; hasta tarafına da "Muayene geçmişim" (`GET /me/records`) eklenebilir.
 
-## 6. Demo hesaplar
+## 6. Hasta profili
+- `GET /me/profile` cevabı: `{full_name, email, birth_date, age, member_since, stats:{upcoming, completed, cancelled, records}}`. Doğum tarihi girilmemişse `birth_date` ve `age` = `null`.
+- `PATCH /me/profile`: yalnızca gönderilen alan değişir. Örn. `{"birth_date":"2004-05-17"}`. Gelecek tarih veya 120 yaştan büyük → **400**; boş ad → **400**.
+- Yaş backend'de doğum tarihinden hesaplanır (frontend hesaplamaz).
+- **Frontend (Rümeysa):** üst menüdeki isme/avatara tıklayınca profil penceresi açılabilir: ad, e-posta, yaş, üyelik tarihi, randevu sayıları; doğum tarihi ve ad düzenlenebilir. Geçmiş randevular `GET /me/appointments`, muayene geçmişi `GET /me/records` ile alınır. Ad değişince üst menüdeki isim de güncellenmeli.
+
+## 7. Demo hesaplar
 | Rol | E-posta | Şifre |
 | --- | --- | --- |
 | Hasta | hasta@test.com, hasta2@test.com | 123456 |

@@ -42,6 +42,9 @@ class RegisterRequest(BaseModel):
     email: str
     password: str
 
+class ProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    birth_date: Optional[date_type] = None   # örn. "2004-05-17"
 
 # Türkçe alfabetik sıralama (veritabanı Ç, Ğ, İ, Ö, Ş, Ü harflerini sona atıyor)
 TR_ALPHABET = "abcçdefgğhıijklmnoöprsştuüvyz"
@@ -163,6 +166,52 @@ def me(user: models.User = Depends(get_current_user)):
     return {"id": user.id, "email": user.email, "role": user.role, "full_name": user.full_name,
             "patient_id": user.patient_id, "doctor_id": user.doctor_id}
 
+# ---------- Hasta profili ----------
+def age_of(birth: Optional[date_type]):
+    if not birth:
+        return None
+    today = date_type.today()
+    return today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
+
+
+def profile_json(user: models.User, db: Session):
+    p = user.patient
+    rows = db.query(models.Appointment).filter_by(patient_id=p.id).all()
+    now = datetime.now()
+    upcoming = [a for a in rows if a.status == "active" and datetime.combine(a.date, a.time) > now]
+    return {"full_name": p.full_name, "email": user.email,
+            "birth_date": p.birth_date, "age": age_of(p.birth_date),
+            "member_since": user.created_at.date() if user.created_at else None,
+            "stats": {"upcoming": len(upcoming),
+                      "completed": sum(a.status == "completed" for a in rows),
+                      "cancelled": sum(a.status == "cancelled" for a in rows),
+                      "records": len(p.records)}}
+
+
+@app.get("/me/profile")
+def my_profile(db: Session = Depends(get_db), user: models.User = Depends(require_role("patient"))):
+    """Hastanın profil bilgileri: ad, e-posta, yaş ve randevu özetleri."""
+    return profile_json(user, db)
+
+
+@app.patch("/me/profile")
+def update_profile(data: ProfileUpdate, db: Session = Depends(get_db),
+                   user: models.User = Depends(require_role("patient"))):
+    """Ad soyad ve doğum tarihi güncellenir. Gönderilmeyen alan değişmez."""
+    p = user.patient
+    if data.full_name is not None:
+        name = data.full_name.strip()
+        if not name or len(name) > 100:
+            raise HTTPException(400, "Ad soyad 1-100 karakter olmalıdır")
+        p.full_name = name
+    if data.birth_date is not None:
+        if data.birth_date > date_type.today():
+            raise HTTPException(400, "Doğum tarihi gelecekte olamaz")
+        if age_of(data.birth_date) > 120:
+            raise HTTPException(400, "Geçerli bir doğum tarihi girin")
+        p.birth_date = data.birth_date
+    db.commit()
+    return profile_json(user, db)
 
 # ---------- Konum: il / ilçe ----------
 @app.get("/cities")

@@ -95,6 +95,7 @@ class Patient(Base):
     __tablename__ = "patients"
     id = Column(Integer, primary_key=True)
     full_name = Column(String(100), nullable=False)
+    birth_date = Column(Date, nullable=True)   # profilde girilir; yaş buradan hesaplanır
 
     appointments = relationship("Appointment", back_populates="patient")
     records = relationship("MedicalRecord", back_populates="patient")
