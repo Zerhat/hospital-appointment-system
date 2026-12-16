@@ -25,6 +25,9 @@ import seed                                   # noqa: E402
 from fastapi.testclient import TestClient     # noqa: E402
 from main import app                          # noqa: E402
 
+@pytest.fixture(scope="session")
+def doctor2(client):
+    return login(client, "doktor2@test.com")
 
 @pytest.fixture(scope="session", autouse=True)
 def seeded_database():

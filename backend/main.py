@@ -63,8 +63,14 @@ def generate_slots(start: time_type, end: time_type):
     return slots
 
 
+def is_on_leave(db: Session, doctor_id: int, day: date_type) -> bool:
+    return db.query(models.DoctorLeave).filter_by(doctor_id=doctor_id, date=day).first() is not None
+
+
 def get_working_slots(db: Session, doctor_id: int, day: date_type):
-    """Doktorun o gün çalıştığı tüm dilimler (dolu/boş fark etmeksizin)."""
+    """Doktorun o gün çalıştığı tüm dilimler (dolu/boş fark etmeksizin). İzinli günde boş liste."""
+    if is_on_leave(db, doctor_id, day):
+        return []
     hours = db.query(models.WorkingHour).filter_by(
         doctor_id=doctor_id, weekday=day.weekday()).all()
     slots = []
@@ -266,7 +272,9 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
     if data.date > date_type.today() + timedelta(days=BOOKING_WINDOW):
         raise HTTPException(400, f"En fazla {BOOKING_WINDOW} gün sonrasına randevu alınabilir")
 
-    # 3) Doktorun çalışma saatleri içinde ve geçerli bir dilim mi?
+    # 3) Doktor o gün izinli mi? Değilse, saat çalışma saatleri içinde mi?
+    if is_on_leave(db, data.doctor_id, data.date):
+        raise HTTPException(400, "Doktor bu tarihte izinli")
     if data.time not in get_working_slots(db, data.doctor_id, data.date):
         raise HTTPException(400, "Seçilen saat doktorun çalışma saatleri dışında")
 
@@ -291,7 +299,7 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
     # 6) Doktorun bu dilimi dolu mu?
     existing = db.query(models.Appointment).filter_by(
         doctor_id=data.doctor_id, date=data.date, time=data.time).first()
-    if existing and existing.status == "active":
+    if existing and existing.status != "cancelled":
         raise HTTPException(409, "Bu saat dolu, lütfen başka bir saat seçin")
 
     try:
@@ -348,9 +356,221 @@ def cancel_appointment(appointment_id: int, db: Session = Depends(get_db),
         raise HTTPException(404, "Randevu bulunamadı")
     if appointment.status == "cancelled":
         raise HTTPException(400, "Bu randevu zaten iptal edilmiş")
+    if appointment.status == "completed":
+        raise HTTPException(400, "Muayenesi yapılmış randevu iptal edilemez")
     appointment.status = "cancelled"
     db.commit()
     return {"id": appointment.id, "status": appointment.status}
+
+
+# ---------- Doktor paneli ----------
+# Bu bölümdeki her endpoint yalnızca "doctor" rolüne açıktır. Doktor kimliği token'dan
+# alınır (user.doctor_id), yani bir doktor başka bir doktorun verisine ulaşamaz.
+class WorkingHourItem(BaseModel):
+    weekday: int          # 0 = Pazartesi ... 6 = Pazar
+    start: time_type      # örn. "09:00"
+    end: time_type        # örn. "12:00"
+
+
+class WorkingHoursUpdate(BaseModel):
+    hours: list[WorkingHourItem]   # haftanın tamamı; gönderilmeyen gün = çalışılmıyor
+
+
+class LeaveCreate(BaseModel):
+    date: date_type
+    reason: Optional[str] = None
+
+
+class RecordCreate(BaseModel):
+    diagnosis: str
+    notes: Optional[str] = None
+
+
+def upcoming_active_appointments(db: Session, doctor_id: int, day: Optional[date_type] = None):
+    """Doktorun henüz saati gelmemiş aktif randevuları (istenirse tek bir gün için)."""
+    q = db.query(models.Appointment).filter(
+        models.Appointment.doctor_id == doctor_id,
+        models.Appointment.status == "active",
+        models.Appointment.date >= date_type.today())
+    if day:
+        q = q.filter(models.Appointment.date == day)
+    now = datetime.now()
+    rows = q.order_by(models.Appointment.date, models.Appointment.time).all()
+    return [a for a in rows if datetime.combine(a.date, a.time) > now]
+
+
+def conflict_message(prefix: str, appointments) -> str:
+    """Çakışan randevuları doktora okunur şekilde listeler (en fazla 3 tanesini yazar)."""
+    sample = ", ".join(f"{a.date.strftime('%d.%m.%Y')} {a.time.strftime('%H:%M')}"
+                       for a in appointments[:3])
+    more = f" ve {len(appointments) - 3} randevu daha" if len(appointments) > 3 else ""
+    return (f"{prefix} {len(appointments)} aktif randevunuz var ({sample}{more}). "
+            "Önce bu randevuları iptal edin.")
+
+
+def record_json(r: models.MedicalRecord):
+    a = r.appointment
+    return {"id": r.id,
+            "date": a.date if a else r.created_at.date(),
+            "time": a.time.strftime("%H:%M") if a else None,
+            "doctor": r.doctor.display_name, "branch": r.doctor.branch.name,
+            "hospital": r.doctor.hospital.name,
+            "diagnosis": r.diagnosis, "notes": r.notes}
+
+@app.get("/doctor/appointments")
+def doctor_appointments(day: Optional[date_type] = None, db: Session = Depends(get_db),
+                        user: models.User = Depends(require_role("doctor"))):
+    """Doktorun bir günlük randevu listesi (gün verilmezse bugün)."""
+    day = day or date_type.today()
+    rows = db.query(models.Appointment).filter_by(doctor_id=user.doctor_id, date=day).order_by(
+        models.Appointment.time).all()
+    return {"date": day, "on_leave": is_on_leave(db, user.doctor_id, day),
+            "appointments": [{"id": a.id, "time": a.time.strftime("%H:%M"), "status": a.status,
+                              "patient_id": a.patient_id, "patient_name": a.patient.full_name,
+                              "has_record": a.record is not None} for a in rows]}
+
+
+@app.get("/doctor/working-hours")
+def get_working_hours(db: Session = Depends(get_db),
+                      user: models.User = Depends(require_role("doctor"))):
+    rows = db.query(models.WorkingHour).filter_by(doctor_id=user.doctor_id).order_by(
+        models.WorkingHour.weekday, models.WorkingHour.start_time).all()
+    return [{"weekday": h.weekday, "start": h.start_time.strftime("%H:%M"),
+             "end": h.end_time.strftime("%H:%M")} for h in rows]
+
+
+@app.put("/doctor/working-hours")
+def update_working_hours(data: WorkingHoursUpdate, db: Session = Depends(get_db),
+                         user: models.User = Depends(require_role("doctor"))):
+    """Haftalık çalışma saatlerini tümüyle değiştirir. Bir güne birden fazla aralık verilebilir
+    (ör. öğle arası için 09:00-12:00 ve 13:00-17:00)."""
+    # 1) Biçim kontrolleri
+    by_day = {}
+    for h in data.hours:
+        if not 0 <= h.weekday <= 6:
+            raise HTTPException(400, "Gün 0 (Pazartesi) ile 6 (Pazar) arasında olmalıdır")
+        if h.start.minute % SLOT_MINUTES or h.end.minute % SLOT_MINUTES or h.start.second or h.end.second:
+            raise HTTPException(400, "Saatler 30 dakikalık dilimlere uymalıdır (ör. 09:00, 09:30)")
+        if h.start >= h.end:
+            raise HTTPException(400, "Başlangıç saati bitiş saatinden önce olmalıdır")
+        by_day.setdefault(h.weekday, []).append(h)
+    for intervals in by_day.values():
+        intervals.sort(key=lambda h: h.start)
+        for prev, nxt in zip(intervals, intervals[1:]):
+            if nxt.start < prev.end:
+                raise HTTPException(400, "Aynı gün içindeki çalışma aralıkları çakışıyor")
+
+    # 2) Çakışma kuralı (A seçeneği): yeni saatlerin dışında kalan aktif randevu varsa reddet,
+    #    çünkü hastaya haber verecek bir bildirim sistemimiz yok.
+    new_slots = {wd: {s for h in hs for s in generate_slots(h.start, h.end)} for wd, hs in by_day.items()}
+    outside = [a for a in upcoming_active_appointments(db, user.doctor_id)
+               if a.time not in new_slots.get(a.date.weekday(), set())]
+    if outside:
+        raise HTTPException(409, conflict_message("Yeni çalışma saatlerinin dışında kalan", outside))
+
+    # 3) Eski saatleri silip yenilerini kaydet
+    db.query(models.WorkingHour).filter_by(doctor_id=user.doctor_id).delete()
+    for h in data.hours:
+        db.add(models.WorkingHour(doctor_id=user.doctor_id, weekday=h.weekday,
+                                  start_time=h.start, end_time=h.end))
+    db.commit()
+    return get_working_hours(db, user)
+
+@app.get("/doctor/leaves")
+def list_leaves(db: Session = Depends(get_db), user: models.User = Depends(require_role("doctor"))):
+    """Bugünden itibaren planlanmış izin günleri."""
+    rows = db.query(models.DoctorLeave).filter(
+        models.DoctorLeave.doctor_id == user.doctor_id,
+        models.DoctorLeave.date >= date_type.today()).order_by(models.DoctorLeave.date).all()
+    return [{"id": l.id, "date": l.date, "reason": l.reason} for l in rows]
+
+
+@app.post("/doctor/leaves", status_code=201)
+def add_leave(data: LeaveCreate, db: Session = Depends(get_db),
+              user: models.User = Depends(require_role("doctor"))):
+    if data.date < date_type.today():
+        raise HTTPException(400, "Geçmiş bir tarihe izin eklenemez")
+    if data.date > date_type.today() + timedelta(days=365):
+        raise HTTPException(400, "En fazla 1 yıl sonrasına izin eklenebilir")
+    if is_on_leave(db, user.doctor_id, data.date):
+        raise HTTPException(409, "Bu tarihte zaten izniniz var")
+    # Çakışma kuralı (A seçeneği): o gün aktif randevu varsa önce iptal edilmeli
+    booked = upcoming_active_appointments(db, user.doctor_id, data.date)
+    if booked:
+        raise HTTPException(409, conflict_message("Bu tarihte", booked))
+    reason = (data.reason or "").strip()[:200] or None
+    leave = models.DoctorLeave(doctor_id=user.doctor_id, date=data.date, reason=reason)
+    db.add(leave)
+    db.commit()
+    db.refresh(leave)
+    return {"id": leave.id, "date": leave.date, "reason": leave.reason}
+
+
+@app.delete("/doctor/leaves/{leave_id}")
+def delete_leave(leave_id: int, db: Session = Depends(get_db),
+                 user: models.User = Depends(require_role("doctor"))):
+    leave = db.get(models.DoctorLeave, leave_id)
+    if not leave or leave.doctor_id != user.doctor_id:
+        raise HTTPException(404, "İzin kaydı bulunamadı")
+    db.delete(leave)
+    db.commit()
+    return {"deleted": leave_id}
+
+@app.post("/doctor/appointments/{appointment_id}/record", status_code=201)
+def add_medical_record(appointment_id: int, data: RecordCreate, db: Session = Depends(get_db),
+                       user: models.User = Depends(require_role("doctor"))):
+    """Muayene sonrası tanı ve not ekler; randevu 'completed' (tamamlandı) olur."""
+    a = db.get(models.Appointment, appointment_id)
+    if not a or a.doctor_id != user.doctor_id:
+        raise HTTPException(404, "Randevu bulunamadı")
+    if a.status == "cancelled":
+        raise HTTPException(400, "İptal edilmiş randevuya muayene kaydı eklenemez")
+    if a.record is not None or a.status == "completed":
+        raise HTTPException(409, "Bu randevu için muayene kaydı zaten var")
+    if datetime.combine(a.date, a.time) > datetime.now():
+        raise HTTPException(400, "Muayene saati gelmeden kayıt eklenemez")
+    diagnosis = data.diagnosis.strip()
+    notes = (data.notes or "").strip() or None
+    if not diagnosis:
+        raise HTTPException(400, "Tanı alanı boş bırakılamaz")
+    if len(diagnosis) > 255 or (notes and len(notes) > 2000):
+        raise HTTPException(400, "Tanı en fazla 255, notlar en fazla 2000 karakter olabilir")
+    record = models.MedicalRecord(patient_id=a.patient_id, doctor_id=user.doctor_id,
+                                  appointment_id=a.id, diagnosis=diagnosis, notes=notes)
+    a.status = "completed"
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record_json(record)
+
+
+@app.get("/doctor/patients/{patient_id}/history")
+def patient_history(patient_id: int, db: Session = Depends(get_db),
+                    user: models.User = Depends(require_role("doctor"))):
+    """Hastanın tüm muayene geçmişi. Gizlilik kuralı: doktor yalnızca kendisinden randevu
+    almış (iptal etmemiş) hastanın geçmişini görebilir; aksi hâlde hasta yokmuş gibi 404 döner."""
+    my_appointments = db.query(models.Appointment).filter(
+        models.Appointment.doctor_id == user.doctor_id,
+        models.Appointment.patient_id == patient_id,
+        models.Appointment.status != "cancelled").order_by(
+        models.Appointment.date.desc(), models.Appointment.time.desc()).all()
+    if not my_appointments:
+        raise HTTPException(404, "Hasta bulunamadı")
+    patient = db.get(models.Patient, patient_id)
+    records = db.query(models.MedicalRecord).filter_by(patient_id=patient_id).order_by(
+        models.MedicalRecord.created_at.desc()).all()
+    return {"patient": {"id": patient.id, "full_name": patient.full_name},
+            "records": [record_json(r) for r in records],
+            "appointments_with_me": [appointment_json(a) for a in my_appointments]}
+
+
+# ---------- Hasta: kendi muayene geçmişi ----------
+@app.get("/me/records")
+def my_records(db: Session = Depends(get_db), user: models.User = Depends(require_role("patient"))):
+    rows = db.query(models.MedicalRecord).filter_by(patient_id=user.patient_id).order_by(
+        models.MedicalRecord.created_at.desc()).all()
+    return [record_json(r) for r in rows]
+
 
 
 # ---------- LLM ön triyaj ----------

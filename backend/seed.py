@@ -151,14 +151,19 @@ def main():
         db.add(models.User(email=email, password_hash=hash_password("123456"),
                            role="patient", patient=models.Patient(full_name=name)))
 
-    # Demo doktor: Adana Şehir Hastanesi'nin ilk kardiyoloğu
-    demo_doctor = (db.query(models.Doctor)
-                   .join(models.Hospital).join(models.Branch)
-                   .filter(models.Hospital.name == "Adana Şehir Hastanesi",
-                           models.Branch.name == "Kardiyoloji")
-                   .order_by(models.Doctor.id).first())
+    # Demo doktorlar: Adana Şehir Hastanesi'nin ilk kardiyoloğu ve ilk dahiliye uzmanı
+    def first_doctor(branch_name):
+        return (db.query(models.Doctor)
+                .join(models.Hospital).join(models.Branch)
+                .filter(models.Hospital.name == "Adana Şehir Hastanesi",
+                        models.Branch.name == branch_name)
+                .order_by(models.Doctor.id).first())
+    demo_doctor = first_doctor("Kardiyoloji")
+    demo_doctor2 = first_doctor("İç Hastalıkları (Dahiliye)")
     db.add(models.User(email="doktor@test.com", password_hash=hash_password("123456"),
                        role="doctor", doctor_id=demo_doctor.id))
+    db.add(models.User(email="doktor2@test.com", password_hash=hash_password("123456"),
+                       role="doctor", doctor_id=demo_doctor2.id))
     db.add(models.User(email="admin@test.com", password_hash=hash_password("admin123"),
                        role="admin"))
     db.commit()
@@ -168,6 +173,7 @@ def main():
     print("Demo hesaplar (şifre 123456):")
     print("  Hasta : hasta@test.com, hasta2@test.com")
     print(f"  Doktor: doktor@test.com ({demo_doctor.display_name}, Adana Şehir Hastanesi, Kardiyoloji)")
+    print(f"          doktor2@test.com ({demo_doctor2.display_name}, Adana Şehir Hastanesi, Dahiliye)")
     print("  Admin : admin@test.com (şifre: admin123)")
     db.close()
 
