@@ -270,7 +270,90 @@
     </section>
   </main>
 </div>
+<!-- =============== DOKTOR PANELİ =============== -->
+<div id="doctorView" class="hidden">
 
+  <!-- Doktor panelinin üst menüsü -->
+  <header class="topbar">
+    <div class="topbar-inner">
+
+      <div class="logo logo-dark">
+        <span class="logo-mark" data-icon="logo"></span>
+        <span class="logo-text">
+          <b>HAS</b>
+          <small data-i18n="brandSub"></small>
+        </span>
+      </div>
+
+      <h2 data-i18n="doctorPanel"></h2>
+
+      <div class="user-chip">
+        <div class="lang-switch">
+          <span class="lang-globe" data-icon="globe"></span>
+          <button data-lang="tr">TR</button>
+          <button data-lang="en">EN</button>
+        </div>
+
+        <span class="avatar" id="doctorAvatar"></span>
+        <span class="user-name" id="doctorName"></span>
+
+        <button class="icon-btn" id="doctorLogoutBtn"
+          data-i18n-title="logout" data-icon="logout">
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Doktor ana sayfası -->
+  <main class="page">
+
+    <section class="hero">
+      <p class="eyebrow" data-i18n="welcome"></p>
+      <h1 id="doctorGreeting"></h1>
+      <p class="muted" data-i18n="doctorPanelSub"></p>
+    </section>
+
+    <!-- Doktorun işlem yapabileceği alanlar -->
+    <section class="doctor-grid">
+
+      <div class="panel doctor-menu-card">
+        <span class="action-icon" data-icon="calendar"></span>
+        <h2 data-i18n="doctorAppointments"></h2>
+        <p class="muted" data-i18n="doctorAppointmentsSub"></p>
+      </div>
+
+      <div class="panel doctor-menu-card">
+        <span class="action-icon" data-icon="calendar"></span>
+        <h2 data-i18n="workingHours"></h2>
+        <p class="muted" data-i18n="workingHoursSub"></p>
+      </div>
+
+      <div class="panel doctor-menu-card">
+        <span class="action-icon" data-icon="user"></span>
+        <h2 data-i18n="patientHistory"></h2>
+        <p class="muted" data-i18n="patientHistorySub"></p>
+      </div>
+
+      <div class="panel doctor-menu-card">
+        <span class="action-icon" data-icon="hospital"></span>
+        <h2 data-i18n="medicalRecords"></h2>
+        <p class="muted" data-i18n="medicalRecordsSub"></p>
+      </div>
+
+    </section>
+
+    <!-- Günlük randevuların gösterileceği bölüm -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2 data-i18n="todayAppointments"></h2>
+      </div>
+
+      <p class="muted" data-i18n="doctorDataPending"></p>
+    </section>
+
+  </main>
+</div>
 <!-- =============== MODAL & BİLDİRİM =============== -->
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
   <div class="modal-box">

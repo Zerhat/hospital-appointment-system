@@ -8,6 +8,19 @@
 // =========================================================
 const I18N = {
   tr: {
+        // Doktor panelindeki Türkçe metinler
+    doctorPanel: "Doktor Paneli",
+    doctorPanelSub: "Randevularınızı ve hasta bilgilerinizi yönetin.",
+    doctorAppointments: "Randevularım",
+    doctorAppointmentsSub: "Hastalarınızın randevularını görüntüleyin.",
+    workingHours: "Çalışma Saatlerim",
+    workingHoursSub: "Çalışma günlerinizi ve saatlerinizi düzenleyin.",
+    patientHistory: "Hasta Geçmişi",
+    patientHistorySub: "Hastalarınızın geçmiş muayenelerini inceleyin.",
+    medicalRecords: "Muayene Kayıtları",
+    medicalRecordsSub: "Hasta muayene kayıtlarını yönetin.",
+    todayAppointments: "Bugünkü Randevular",
+    doctorDataPending: "Randevu bağlantısı henüz tamamlanmadı.",
     pageTitle: "HAS · Hastane Randevu Sistemi",
     brandSub: "Hastane Randevu Sistemi",
     heroTitle: "Doğru hekime,<br>doğru zamanda ulaşın.",
@@ -110,6 +123,19 @@ const I18N = {
     daysShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
   },
   en: {
+        // Doktor panelindeki İngilizce metinler
+    doctorPanel: "Doctor Panel",
+    doctorPanelSub: "Manage your appointments and patient information.",
+    doctorAppointments: "My Appointments",
+    doctorAppointmentsSub: "View your patients' appointments.",
+    workingHours: "Working Hours",
+    workingHoursSub: "Manage your working days and hours.",
+    patientHistory: "Patient History",
+    patientHistorySub: "View previous patient examinations.",
+    medicalRecords: "Medical Records",
+    medicalRecordsSub: "Manage patient medical records.",
+    todayAppointments: "Today's Appointments",
+    doctorDataPending: "Appointment integration is not available yet.",
     pageTitle: "HAS · Hospital Appointment System",
     brandSub: "Hospital Appointment System",
     heroTitle: "The right doctor,<br>at the right time.",
@@ -450,12 +476,12 @@ document.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("cl
 async function handleAuth(path, body) {
   try {
     const p = await api(path, { method: "POST", body: JSON.stringify(body) });
-    if (p.role !== "patient") {
-      // Doktor ve admin ekranları henüz hazır değil (final sürümde eklenecek)
-      $("authMsg").textContent = t("staffSoon");
-      $("authMsg").className = "form-msg error";
-      return;
-    }
+   // Hasta ve doktor hesaplarının giriş yapmasına izin ver
+if (p.role !== "patient" && p.role !== "doctor") {
+  $("authMsg").textContent = t("staffSoon");
+  $("authMsg").className = "form-msg error";
+  return;
+}
     saveSession(p);
     enterApp();
   } catch (err) {
@@ -475,22 +501,52 @@ $("registerForm").addEventListener("submit", (e) => {
   });
 });
 
+// Oturumu kapatıp giriş ekranına dön
 function logout() {
   clearSession();
   $("appView").classList.add("hidden");
+  $("doctorView").classList.add("hidden");
   $("authView").classList.remove("hidden");
+  $("authMsg").textContent = "";
 }
-$("logoutBtn").addEventListener("click", logout);
 
+$("logoutBtn").addEventListener("click", logout);
+$("doctorLogoutBtn").addEventListener("click", logout);
+
+// Kullanıcının rolüne göre ilgili paneli aç
 function enterApp() {
+  if (!patient) return;
+
   $("authView").classList.add("hidden");
-  $("appView").classList.remove("hidden");
-  $("userName").textContent = patient.full_name;
-  $("userAvatar").textContent = initials(patient.full_name);
-  $("greeting").textContent = t("greeting", { name: patient.full_name.split(" ")[0] });
-  resetSearchForm();
-  loadCities();
-  showPage("homePage");
+  $("authMsg").textContent = "";
+
+  if (patient.role === "doctor") {
+    $("appView").classList.add("hidden");
+    $("doctorView").classList.remove("hidden");
+
+    $("doctorName").textContent = patient.full_name;
+    $("doctorAvatar").textContent = initials(patient.full_name);
+    $("doctorGreeting").textContent = t("greeting", {
+      name: trDoctor(patient.full_name)
+    });
+
+  } else if (patient.role === "patient") {
+    $("doctorView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+
+    $("userName").textContent = patient.full_name;
+    $("userAvatar").textContent = initials(patient.full_name);
+    $("greeting").textContent = t("greeting", {
+      name: patient.full_name.split(" ")[0]
+    });
+
+    resetSearchForm();
+    loadCities();
+    showPage("homePage");
+
+  } else {
+    logout();
+  }
 }
 
 // =========================================================
@@ -510,6 +566,13 @@ document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("clic
 
 // Dil değişince ekrandaki dinamik içerikleri yeniden çiz
 function refreshDynamicTexts() {
+    // Doktor panelinde karşılama yazısını güncelle
+  if (patient.role === "doctor") {
+    $("doctorGreeting").textContent = t("greeting", {
+      name: trDoctor(patient.full_name)
+    });
+    return;
+  }
   $("greeting").textContent = t("greeting", { name: patient.full_name.split(" ")[0] });
   relabelSelects();
   renderBranchHint();
