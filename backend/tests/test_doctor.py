@@ -161,3 +161,38 @@ def test_patient_history_privacy(client, doctor, doctor2, patient):
     assert any(r["diagnosis"] == "Hipertansiyon" for r in history.json()["records"])
     # İkinci doktorun bu hastayla randevusu yok → göremez
     assert client.get(f"/doctor/patients/{patient_id}/history", headers=doctor2).status_code == 404
+
+
+
+
+# ---------- Triyaj bilgisinin randevuya kaydedilmesi ----------
+def test_triage_info_is_saved_with_appointment(client, patient, doctor, demo_doctor_id, day):
+    r = book_with_complaint(client, patient, demo_doctor_id, day, "14:00",
+                            "Göğsümde baskı hissi var", "Kardiyoloji")
+    assert r.status_code == 201, r.text
+    assert r.json()["complaint"] == "Göğsümde baskı hissi var"
+    listed = client.get("/doctor/appointments", headers=doctor, params={"day": day}).json()
+    mine = [a for a in listed["appointments"] if a["id"] == r.json()["id"]][0]
+    assert mine["complaint"] == "Göğsümde baskı hissi var"
+    assert mine["suggested_branch"] == "Kardiyoloji"
+    cancel(client, patient, r.json()["id"])
+
+
+def test_triage_info_rules(client, patient, patient2, doctor, demo_doctor_id, day):
+    # Çok uzun şikâyet reddedilir
+    assert book_with_complaint(client, patient, demo_doctor_id, day, "14:30",
+                               "a" * 1001, "Kardiyoloji").status_code == 400
+    # Uydurma klinik adı yok sayılır, şikâyet yine kaydedilir
+    r = book_with_complaint(client, patient, demo_doctor_id, day, "14:30", "Çarpıntı", "Uydurma Klinik")
+    assert r.status_code == 201 and r.json()["suggested_branch"] is None
+    cancel(client, patient, r.json()["id"])
+    # İptal edilen saat başka hastaya verilince eski şikâyet ona geçmez
+    r2 = book(client, patient2, demo_doctor_id, day, "14:30")
+    assert r2.status_code == 201 and r2.json()["complaint"] is None
+    cancel(client, patient2, r2.json()["id"])
+
+
+def book_with_complaint(client, headers, doctor_id, day, at, complaint, branch):
+    return client.post("/appointments", headers=headers,
+                       json={"doctor_id": doctor_id, "date": day, "time": at,
+                             "complaint": complaint, "suggested_branch": branch})

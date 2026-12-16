@@ -73,6 +73,7 @@ Hepsi giriş ve **`doctor`** rolü ister (`doktor@test.com`, `doktor2@test.com`)
 - Muayene kaydı: randevu saati gelmeden **400**, iptal edilmiş randevuya **400**, ikinci kayıt **409**.
 - Hasta geçmişi: doktor yalnızca kendisinden randevu almış hastayı görebilir, diğerleri **404**.
 - Randevu durumları: `active`, `cancelled`, `completed` (muayenesi yapıldı; iptal edilemez).
+- **Triyaj bilgisi:** `POST /appointments` gövdesine isteğe bağlı `complaint` (en fazla 1000 karakter) ve `suggested_branch` eklenebilir. Doktorun günlük listesinde ve randevu cevaplarında `complaint` ve `suggested_branch` alanları döner (triyajsız randevularda `null`). Doktor panelinde hasta adının altında gösterilebilir.
 
 **Frontend'de yapılacaklar (Rümeysa):** doktor girişinde (`role === "doctor"`) şu an "yakında" mesajı çıkıyor (`app.js` → `handleAuth`). Doktor paneli ekranları bu endpoint'lerle yapılabilir; hasta tarafına da "Muayene geçmişim" (`GET /me/records`) eklenebilir.
 

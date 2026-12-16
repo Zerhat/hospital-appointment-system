@@ -28,6 +28,8 @@ class AppointmentCreate(BaseModel):
     doctor_id: int
     date: date_type   # örn. "2026-11-16"
     time: time_type   # örn. "09:30"
+    complaint: Optional[str] = None          # triyaj ekranında yazılan şikâyet (isteğe bağlı)
+    suggested_branch: Optional[str] = None   # triyajın önerdiği klinik adı
 
 
 class LoginRequest(BaseModel):
@@ -265,6 +267,7 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
     doctor = db.get(models.Doctor, data.doctor_id)
     if not doctor:
         raise HTTPException(404, "Doktor bulunamadı")
+    complaint, suggested = clean_triage_info(db, data)
 
     # 2) Geçmiş bir zaman mı / 14 günden ileri mi?
     if datetime.combine(data.date, data.time) <= datetime.now():
@@ -306,12 +309,15 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
         if existing:  # daha önce iptal edilmiş dilim -> yeniden kullan
             existing.patient_id = patient_id
             existing.status = "active"
+            existing.complaint = complaint            # eski hastanın şikâyeti kalmasın
+            existing.suggested_branch = suggested
             existing.created_at = datetime.now()
             appointment = existing
         else:
             appointment = models.Appointment(
                 patient_id=patient_id, doctor_id=data.doctor_id,
-                date=data.date, time=data.time)
+                date=data.date, time=data.time,
+                complaint=complaint, suggested_branch=suggested)
             db.add(appointment)
         db.commit()
     except IntegrityError:
@@ -322,12 +328,25 @@ def create_appointment(data: AppointmentCreate, db: Session = Depends(get_db),
     db.refresh(appointment)
     return appointment_json(appointment)
 
+def clean_triage_info(db: Session, data: AppointmentCreate):
+    """Triyaj bilgisini temizler. Şikâyet yoksa ikisi de boş kalır;
+    önerilen klinik gerçek bir klinik adı değilse yok sayılır."""
+    complaint = (data.complaint or "").strip()
+    if not complaint:
+        return None, None
+    if len(complaint) > 1000:
+        raise HTTPException(400, "Şikâyet metni en fazla 1000 karakter olabilir")
+    suggested = data.suggested_branch
+    if suggested and not db.query(models.Branch).filter_by(name=suggested).first():
+        suggested = None
+    return complaint, suggested
 
 def appointment_json(a: models.Appointment):
     h = a.doctor.hospital
     return {"id": a.id, "doctor": a.doctor.display_name, "branch": a.doctor.branch.name,
             "hospital": h.name, "district": h.district.name, "city": h.district.city.name,
-            "date": a.date, "time": a.time.strftime("%H:%M"), "status": a.status}
+            "date": a.date, "time": a.time.strftime("%H:%M"), "status": a.status,
+            "complaint": a.complaint, "suggested_branch": a.suggested_branch}
 
 
 @app.get("/me/appointments")
@@ -427,7 +446,9 @@ def doctor_appointments(day: Optional[date_type] = None, db: Session = Depends(g
     return {"date": day, "on_leave": is_on_leave(db, user.doctor_id, day),
             "appointments": [{"id": a.id, "time": a.time.strftime("%H:%M"), "status": a.status,
                               "patient_id": a.patient_id, "patient_name": a.patient.full_name,
-                              "has_record": a.record is not None} for a in rows]}
+                              "has_record": a.record is not None,
+                              "complaint": a.complaint, "suggested_branch": a.suggested_branch}
+                             for a in rows]}
 
 
 @app.get("/doctor/working-hours")

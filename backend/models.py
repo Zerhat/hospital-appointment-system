@@ -134,6 +134,8 @@ class Appointment(Base):
     date = Column(Date, nullable=False)
     time = Column(Time, nullable=False)
     status = Column(String(20), default="active")   # active / cancelled / completed (muayene yapıldı)
+    complaint = Column(String(1000), nullable=True)        # triyajda yazılan şikâyet (isteğe bağlı)
+    suggested_branch = Column(String(100), nullable=True)  # triyajın önerdiği klinik
     created_at = Column(DateTime, default=datetime.now)
 
     patient = relationship("Patient", back_populates="appointments")
