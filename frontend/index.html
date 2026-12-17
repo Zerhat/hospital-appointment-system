@@ -119,8 +119,12 @@
           <span class="lang-globe" data-icon="globe"></span>
           <button data-lang="tr">TR</button><button data-lang="en">EN</button>
         </div>
-        <span class="avatar" id="userAvatar"></span>
-        <span class="user-name" id="userName"></span>
+       <!-- Hasta profiline ulaşma butonu -->
+<button type="button" id="patientProfileBtn"
+  class="profile-trigger" data-i18n-title="profileTitle">
+  <span class="avatar" id="userAvatar"></span>
+  <span class="user-name" id="userName"></span>
+</button>
         <button class="icon-btn" id="logoutBtn" data-i18n-title="logout" data-icon="logout"></button>
       </div>
     </div>
@@ -331,17 +335,23 @@
   <span class="muted" data-i18n="workingHoursSub"></span>
 </button>
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="user"></span>
-        <h2 data-i18n="patientHistory"></h2>
-        <p class="muted" data-i18n="patientHistorySub"></p>
-      </div>
+<button type="button" class="panel doctor-menu-card" id="doctorHistoryBtn">
+  <span class="action-icon" data-icon="user"></span>
+  <b class="doctor-card-title" data-i18n="patientHistory"></b>
+  <span class="muted" data-i18n="patientHistorySub"></span>
+</button>
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="hospital"></span>
-        <h2 data-i18n="medicalRecords"></h2>
-        <p class="muted" data-i18n="medicalRecordsSub"></p>
-      </div>
+<button type="button" class="panel doctor-menu-card" id="doctorRecordBtn">
+  <span class="action-icon" data-icon="hospital"></span>
+  <b class="doctor-card-title" data-i18n="medicalRecords"></b>
+  <span class="muted" data-i18n="medicalRecordsSub"></span>
+</button>
+<!-- Doktorun izin yönetimi kartı -->
+<button type="button" class="panel doctor-menu-card" id="doctorLeaveBtn">
+  <span class="action-icon" data-icon="calendar"></span>
+  <b class="doctor-card-title" data-i18n="doctorLeaves"></b>
+  <span class="muted" data-i18n="doctorLeavesSub"></span>
+</button>
 
     </section>
 
@@ -369,6 +379,51 @@
 
   <!-- Backend'den gelen randevular burada listelenecek -->
   <div id="doctorAppointmentList"></div>
+
+</section>
+<!-- Hastanın önceki muayenelerinin gösterildiği bölüm -->
+<section class="panel" id="doctorHistorySection">
+
+  <div class="panel-head">
+    <h2 data-i18n="patientHistory"></h2>
+    <p id="doctorHistoryName"></p>
+  </div>
+
+  <p id="doctorHistoryMsg" class="muted"
+    data-i18n="doctorSelectPatient" aria-live="polite"></p>
+
+  <div id="doctorHistoryList"></div>
+
+</section>
+
+<!-- Doktorun muayene kaydı oluşturduğu bölüm -->
+<section class="panel" id="doctorRecordSection">
+
+  <div class="panel-head">
+    <h2 data-i18n="medicalRecords"></h2>
+    <p id="doctorRecordName"></p>
+  </div>
+
+  <p id="doctorRecordMsg" class="muted"
+    data-i18n="doctorSelectPatient" aria-live="polite"></p>
+
+  <form id="doctorRecordForm" class="hidden" novalidate>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorDiagnosis"></span>
+      <input type="text" id="doctorDiagnosisInput" maxlength="255" required>
+    </label>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorNotes"></span>
+      <textarea id="doctorNotesInput" rows="4" maxlength="2000"></textarea>
+    </label>
+
+    <button type="submit" class="btn btn-green"
+      id="doctorSaveRecord" data-i18n="doctorSaveRecord">
+    </button>
+
+  </form>
 
 </section>
 <!-- Doktorun haftalık çalışma saatleri -->
@@ -399,9 +454,125 @@
   <p id="doctorHoursMsg" class="muted" aria-live="polite"></p>
 
 </section>
+<!-- Doktorun izin günlerini yönettiği bölüm -->
+<section class="panel" id="doctorLeaveSection">
+
+  <div class="panel-head">
+    <h2 data-i18n="doctorLeaves"></h2>
+    <p class="muted" data-i18n="doctorLeavesSub"></p>
+  </div>
+
+  <form id="doctorLeaveForm" novalidate>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorLeaveDate"></span>
+      <input type="date" id="doctorLeaveDate" required>
+    </label>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorLeaveReason"></span>
+      <input type="text" id="doctorLeaveReason" maxlength="200">
+    </label>
+
+    <button type="submit" class="btn btn-green"
+      id="doctorAddLeave" data-i18n="doctorAddLeave">
+    </button>
+
+  </form>
+
+  <p id="doctorLeaveMsg" class="muted" aria-live="polite"></p>
+
+  <h3 class="doctor-leave-title" data-i18n="doctorUpcomingLeaves"></h3>
+
+  <div id="doctorLeaveList"></div>
+
+</section>
 
   </main>
 </div>
+<!-- =============== HASTA PROFİLİ =============== -->
+<dialog id="patientProfileDialog" class="profile-dialog"
+  aria-labelledby="profileTitle">
+
+  <div class="profile-header">
+    <h2 id="profileTitle" data-i18n="profileTitle"></h2>
+
+    <button type="button" class="icon-btn"
+      id="closePatientProfile" data-i18n-title="profileClose">
+      &times;
+    </button>
+  </div>
+
+  <!-- Hastanın düzenlenebilir bilgileri -->
+  <form id="patientProfileForm" novalidate>
+
+    <label class="doctor-record-field">
+      <span data-i18n="profileFullName"></span>
+      <input type="text" id="profileNameInput" maxlength="100" required>
+    </label>
+
+    <label class="doctor-record-field">
+      <span data-i18n="profileBirthDate"></span>
+      <input type="date" id="profileBirthInput">
+    </label>
+
+    <div class="profile-details">
+      <p>
+        <b data-i18n="profileEmail"></b>
+        <span id="profileEmail"></span>
+      </p>
+
+      <p>
+        <b data-i18n="profileAge"></b>
+        <span id="profileAge"></span>
+      </p>
+
+      <p>
+        <b data-i18n="profileMemberSince"></b>
+        <span id="profileMemberSince"></span>
+      </p>
+    </div>
+
+    <button type="submit" id="profileSaveBtn"
+      class="btn btn-green" data-i18n="profileSave">
+    </button>
+
+  </form>
+
+  <p id="patientProfileMsg" class="muted" aria-live="polite"></p>
+
+  <!-- Hastanın randevu özeti -->
+  <h3 data-i18n="profileSummary"></h3>
+
+  <div class="profile-stats">
+
+    <div>
+      <b id="profileUpcoming">-</b>
+      <span data-i18n="profileUpcoming"></span>
+    </div>
+
+    <div>
+      <b id="profileCompleted">-</b>
+      <span data-i18n="profileCompleted"></span>
+    </div>
+
+    <div>
+      <b id="profileCancelled">-</b>
+      <span data-i18n="profileCancelled"></span>
+    </div>
+
+  </div>
+
+  <!-- Hastanın muayene geçmişi -->
+  <h3 data-i18n="profileMedicalHistory"></h3>
+
+  <div id="profileRecordsList"></div>
+
+  <button type="button" id="profileAppointmentsBtn"
+    class="btn btn-ghost btn-block" data-i18n="navMy">
+  </button>
+
+</dialog>
 <!-- =============== MODAL & BİLDİRİM =============== -->
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
   <div class="modal-box">

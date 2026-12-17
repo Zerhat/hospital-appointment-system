@@ -8,6 +8,50 @@
 // =========================================================
 const I18N = {
   tr: {
+        // Hasta profil ekranı metinleri
+    profileTitle: "Profilim",
+    profileClose: "Kapat",
+    profileFullName: "Ad Soyad",
+    profileEmail: "E-posta",
+    profileBirthDate: "Doğum Tarihi",
+    profileAge: "Yaş",
+    profileMemberSince: "Üyelik Tarihi",
+    profileSave: "Bilgileri Kaydet",
+    profileSummary: "Randevu Özeti",
+    profileUpcoming: "Yaklaşan",
+    profileCompleted: "Tamamlanan",
+    profileCancelled: "İptal Edilen",
+    profileMedicalHistory: "Muayene Geçmişim",
+    profileNoBirth: "Doğum tarihi ekleyin",
+    profileLoading: "Profil bilgileri yükleniyor...",
+    profileSaved: "Profil bilgileriniz güncellendi.",
+    profileInvalidName: "Ad soyad 1-100 karakter olmalıdır.",
+        // İzin yönetimi metinleri
+    doctorLeaves: "İzin Yönetimi",
+    doctorLeavesSub: "İzin günlerinizi ekleyin ve düzenleyin.",
+    doctorLeaveDate: "İzin Tarihi",
+    doctorLeaveReason: "İzin Nedeni (İsteğe Bağlı)",
+    doctorAddLeave: "İzin Ekle",
+    doctorUpcomingLeaves: "Yaklaşan İzinler",
+    doctorNoLeaves: "Planlanmış izin gününüz bulunmuyor.",
+    doctorLeavesLoading: "İzinler yükleniyor...",
+    doctorLeaveAdded: "İzin başarıyla eklendi.",
+    doctorLeaveDeleted: "İzin başarıyla silindi.",
+    doctorDeleteLeave: "Sil",
+    doctorLeaveDateRequired: "Lütfen bir izin tarihi seçiniz.",
+    doctorConfirmDeleteLeave: "Bu izin kaydını silmek istediğinizden emin misiniz?",
+        // Hasta geçmişi ve muayene ekranı metinleri
+    doctorSelectPatient: "Günlük randevular listesinden bir hasta seçiniz.",
+    doctorViewHistory: "Hasta Geçmişi",
+    doctorAddRecord: "Muayene Kaydı Ekle",
+    doctorDiagnosis: "Tanı",
+    doctorNotes: "Muayene Notları",
+    doctorSaveRecord: "Kaydı Oluştur",
+    doctorRecordSaved: "Muayene kaydı başarıyla oluşturuldu.",
+    doctorNoRecords: "Henüz muayene kaydı bulunmuyor.",
+    doctorHistoryLoading: "Hasta geçmişi yükleniyor...",
+    doctorDiagnosisRequired: "Tanı alanı boş bırakılamaz.",
+    doctorPreviousAppointments: "Bu doktorla olan randevular",
     doctorHoursInvalidTime: "Saatleri eksiksiz ve 30 dakikalık dilimlere uygun giriniz. Örneğin 09:00 veya 09:30.",
         // Çalışma saatleri ekranındaki metinler
     doctorHoursHint: "Haftalık çalışma saatlerinizi düzenleyin. Kaydederken haftanın tüm saatleri güncellenir.",
@@ -153,6 +197,50 @@ const I18N = {
     daysShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
   },
   en: {
+        // Hasta profil ekranı İngilizce metinleri
+    profileTitle: "My Profile",
+    profileClose: "Close",
+    profileFullName: "Full Name",
+    profileEmail: "E-mail",
+    profileBirthDate: "Date of Birth",
+    profileAge: "Age",
+    profileMemberSince: "Member Since",
+    profileSave: "Save Information",
+    profileSummary: "Appointment Summary",
+    profileUpcoming: "Upcoming",
+    profileCompleted: "Completed",
+    profileCancelled: "Cancelled",
+    profileMedicalHistory: "My Medical History",
+    profileNoBirth: "Add your date of birth",
+    profileLoading: "Loading profile information...",
+    profileSaved: "Your profile has been updated.",
+    profileInvalidName: "Full name must contain 1-100 characters.",
+        // İzin yönetimi İngilizce metinleri
+    doctorLeaves: "Leave Management",
+    doctorLeavesSub: "Add and manage your leave days.",
+    doctorLeaveDate: "Leave Date",
+    doctorLeaveReason: "Leave Reason (Optional)",
+    doctorAddLeave: "Add Leave",
+    doctorUpcomingLeaves: "Upcoming Leave Days",
+    doctorNoLeaves: "You have no scheduled leave days.",
+    doctorLeavesLoading: "Loading leave days...",
+    doctorLeaveAdded: "Leave added successfully.",
+    doctorLeaveDeleted: "Leave deleted successfully.",
+    doctorDeleteLeave: "Delete",
+    doctorLeaveDateRequired: "Please select a leave date.",
+    doctorConfirmDeleteLeave: "Are you sure you want to delete this leave?",
+        // Hasta geçmişi ve muayene ekranı İngilizce metinleri
+    doctorSelectPatient: "Select a patient from the daily appointments list.",
+    doctorViewHistory: "Patient History",
+    doctorAddRecord: "Add Medical Record",
+    doctorDiagnosis: "Diagnosis",
+    doctorNotes: "Medical Notes",
+    doctorSaveRecord: "Create Record",
+    doctorRecordSaved: "Medical record created successfully.",
+    doctorNoRecords: "No medical records found.",
+    doctorHistoryLoading: "Loading patient history...",
+    doctorDiagnosisRequired: "Diagnosis cannot be empty.",
+    doctorPreviousAppointments: "Appointments with this doctor",
     doctorHoursInvalidTime: "Please enter valid times in 30-minute intervals, such as 09:00 or 09:30.",
         // Çalışma saatleri İngilizce metinleri
     doctorHoursHint: "Manage your weekly working hours. Saving updates the entire weekly schedule.",
@@ -331,6 +419,20 @@ const HOSPITAL_EN = [
 const TITLE_EN = [["Prof. Dr.", "Prof. Dr."], ["Doç. Dr.", "Assoc. Prof. Dr."], ["Op. Dr.", "Op. Dr."], ["Uzm. Dr.", "Spec. Dr."]];
 // Backend hata mesajları (Türkçe gelir) -> İngilizce
 const ERROR_EN = {
+    "Ad soyad 1-100 karakter olmalıdır": "Full name must contain 1-100 characters",
+  "Doğum tarihi gelecekte olamaz": "Date of birth cannot be in the future",
+  "Geçerli bir doğum tarihi girin": "Please enter a valid date of birth",
+    "Geçmiş bir tarihe izin eklenemez": "Leave cannot be added for a past date",
+  "En fazla 1 yıl sonrasına izin eklenebilir": "Leave can be scheduled at most one year in advance",
+  "Bu tarihte zaten izniniz var": "You already have leave on this date",
+  "İzin kaydı bulunamadı": "Leave record not found",
+    "Hasta bulunamadı": "Patient not found",
+  "Randevu bulunamadı": "Appointment not found",
+  "İptal edilmiş randevuya muayene kaydı eklenemez": "A medical record cannot be added to a cancelled appointment",
+  "Bu randevu için muayene kaydı zaten var": "A medical record already exists for this appointment",
+  "Muayene saati gelmeden kayıt eklenemez": "A medical record cannot be created before the appointment time",
+  "Tanı alanı boş bırakılamaz": "Diagnosis cannot be empty",
+  "Tanı en fazla 255, notlar en fazla 2000 karakter olabilir": "Diagnosis can contain at most 255 characters and notes at most 2000 characters",
   "E-posta veya şifre hatalı": "Incorrect e-mail or password",
   "Bu e-posta ile kayıtlı bir hesap zaten var": "An account with this e-mail already exists",
   "Bu saat dolu, lütfen başka bir saat seçin": "This time slot is already taken, please choose another one",
@@ -390,7 +492,19 @@ function trError(msg) {
 
     return `You have ${conflict[1]} active appointment(s) outside the new working hours ${details}`;
   }
+  // İzin günü aktif randevu varsa uyarıyı çevir
+  const leaveConflict = msg.match(
+    /^Bu tarihte (\d+) aktif randevunuz var (.*)$/
+  );
 
+  if (leaveConflict) {
+    const details = leaveConflict[2].replace(
+      "Önce bu randevuları iptal edin.",
+      "Please cancel these appointments first."
+    );
+
+    return `You have ${leaveConflict[1]} active appointment(s) on this date ${details}`;
+  }
   return ERROR_EN[msg] || msg;
 }
 function applyStaticTexts() {
@@ -590,6 +704,9 @@ $("registerForm").addEventListener("submit", (e) => {
 // Oturumu kapatıp giriş ekranına dön
 function logout() {
   clearSession();
+  resetDoctorVisit();
+  resetDoctorLeaves();
+  closePatientProfile();
   $("appView").classList.add("hidden");
   $("doctorView").classList.add("hidden");
   $("authView").classList.remove("hidden");
@@ -679,7 +796,7 @@ function renderDoctorAppointment(appointment, list) {
     const branch = document.createElement("p");
     branch.className = "muted";
     branch.textContent =
-      t("doctorSuggestedBranch") + ": " + appointment.suggested_branch;
+      t("doctorSuggestedBranch") + ": " + trBranch(appointment.suggested_branch);
     info.appendChild(branch);
   }
 
@@ -700,12 +817,53 @@ function renderDoctorAppointment(appointment, list) {
   row.appendChild(time);
   row.appendChild(info);
   row.appendChild(status);
+  // Randevu üzerinden hasta geçmişine ve muayene kaydına ulaş
+  const actions = document.createElement("div");
+  actions.className = "doctor-appointment-actions";
 
+  if (appointment.status !== "cancelled") {
+    const historyBtn = document.createElement("button");
+    historyBtn.className = "btn btn-ghost";
+    historyBtn.textContent = t("doctorViewHistory");
+
+    historyBtn.addEventListener("click", () => {
+      loadDoctorHistory(appointment);
+    });
+
+    actions.appendChild(historyBtn);
+  }
+
+  if (appointment.status === "active" && !appointment.has_record) {
+    const recordBtn = document.createElement("button");
+    recordBtn.className = "btn btn-green";
+    recordBtn.textContent = t("doctorAddRecord");
+
+    recordBtn.addEventListener("click", () => {
+      openDoctorRecord(appointment);
+    });
+
+    actions.appendChild(recordBtn);
+  }
+
+  info.appendChild(actions);
   list.appendChild(row);
 }
 // Seçilen tarihin randevularını getir
+// Tarih değiştiğinde eski hasta bilgilerini temizle
+$("doctorDate").addEventListener("change", () => {
+  if (doctorRecordBusy) return;
+
+  resetDoctorVisit();
+  loadDoctorAppointments($("doctorDate").value);
+});
+
+// Seçilen tarihin randevularını getir
 $("doctorDateForm").addEventListener("submit", (e) => {
   e.preventDefault();
+
+  if (doctorRecordBusy) return;
+
+  resetDoctorVisit();
   loadDoctorAppointments($("doctorDate").value);
 });
 
@@ -901,8 +1059,645 @@ $("doctorHoursBtn").addEventListener("click", () => {
     loadDoctorHours();
   }
 });
+// Seçilen hastanın ve randevunun bilgileri
+let doctorHistoryData = null;
+let doctorHistoryPatient = null;
+let doctorHistoryRequest = 0;
+let doctorSelectedAppointment = null;
+let doctorRecordBusy = false;
 
+// Hasta geçmişi ve muayene ekranındaki mesajlar
+function doctorVisitMessage(id, key = "", error = null) {
+  const msg = $(id);
+
+  delete msg.dataset.i18n;
+  delete msg.dataset.errorDetail;
+
+  if (error && error.serverDetail) {
+    msg.dataset.errorDetail = error.serverDetail;
+    msg.textContent = trError(error.serverDetail);
+  } else {
+    const messageKey = error ? "genericError" : key;
+
+    if (messageKey) {
+      msg.dataset.i18n = messageKey;
+      msg.textContent = t(messageKey);
+    } else {
+      msg.textContent = "";
+    }
+  }
+}
+
+// Muayene kayıtlarını ekranda listele
+function renderMedicalRecords(records, container) {
+  if (!records.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = t("doctorNoRecords");
+    container.appendChild(empty);
+    return;
+  }
+
+  records.forEach((record) => {
+    const card = document.createElement("div");
+    card.className = "doctor-history-card";
+
+    const title = document.createElement("b");
+    title.textContent = longDate(record.date);
+
+    const doctor = document.createElement("p");
+    doctor.textContent = trDoctor(record.doctor);
+
+    const clinic = document.createElement("p");
+    clinic.className = "muted";
+    clinic.textContent =
+      trBranch(record.branch) + " - " + trHospital(record.hospital);
+
+    const diagnosis = document.createElement("p");
+    diagnosis.textContent =
+      t("doctorDiagnosis") + ": " + record.diagnosis;
+
+    const notes = document.createElement("p");
+    notes.textContent =
+      t("doctorNotes") + ": " + (record.notes || "-");
+
+    card.append(title, doctor, clinic, diagnosis, notes);
+    container.appendChild(card);
+  });
+}
+
+// Seçilen hastanın geçmişini göster
+function renderDoctorHistory() {
+  const list = $("doctorHistoryList");
+  list.innerHTML = "";
+
+  if (!doctorHistoryData) return;
+
+  $("doctorHistoryName").textContent =
+    doctorHistoryData.patient.full_name;
+
+  renderMedicalRecords(doctorHistoryData.records, list);
+
+  const heading = document.createElement("h3");
+  heading.textContent = t("doctorPreviousAppointments");
+  heading.style.marginTop = "20px";
+  list.appendChild(heading);
+
+  const statusKeys = {
+    active: "doctorStatusActive",
+    cancelled: "doctorStatusCancelled",
+    completed: "doctorStatusCompleted"
+  };
+
+  doctorHistoryData.appointments_with_me.forEach((appointment) => {
+    const row = document.createElement("div");
+    row.className = "doctor-appointment-row";
+
+    row.textContent =
+      longDate(appointment.date) + " - " +
+      appointment.time + " - " +
+      t(statusKeys[appointment.status] || appointment.status);
+
+    list.appendChild(row);
+  });
+}
+
+// Hastanın geçmişini backend'den getir
+async function loadDoctorHistory(appointment, scroll = true) {
+  if (!patient || patient.role !== "doctor") return;
+
+  const session = patient;
+  const request = ++doctorHistoryRequest;
+
+  doctorHistoryPatient = appointment;
+  doctorHistoryData = null;
+
+  $("doctorHistoryName").textContent = appointment.patient_name;
+  $("doctorHistoryList").innerHTML = "";
+
+  doctorVisitMessage("doctorHistoryMsg", "doctorHistoryLoading");
+
+  if (scroll) {
+    $("doctorHistorySection").scrollIntoView({ behavior: "smooth" });
+  }
+
+  try {
+    const data = await api(
+      "/doctor/patients/" + appointment.patient_id + "/history"
+    );
+
+    if (patient !== session || request !== doctorHistoryRequest) return;
+
+    doctorHistoryData = data;
+    doctorVisitMessage("doctorHistoryMsg");
+    renderDoctorHistory();
+    renderDoctorLeaves();
+
+  } catch (error) {
+    if (patient === session && request === doctorHistoryRequest) {
+      doctorVisitMessage("doctorHistoryMsg", "", error);
+    }
+  }
+}
+// Doktorun izin bilgileri
+let doctorLeaves = [];
+let doctorLeavesReady = false;
+let doctorLeavesBusy = false;
+
+// İzin ekleme butonunu işlem sırasında kapat
+function setDoctorLeavesBusy(busy) {
+  doctorLeavesBusy = busy;
+  $("doctorAddLeave").disabled = busy || !doctorLeavesReady;
+
+  $("doctorLeaveList").querySelectorAll("button").forEach((button) => {
+    button.disabled = busy;
+  });
+}
+
+// Doktorun izinlerini ekranda göster
+function renderDoctorLeaves() {
+  const list = $("doctorLeaveList");
+  list.innerHTML = "";
+
+  if (!doctorLeavesReady) return;
+
+  if (doctorLeaves.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = t("doctorNoLeaves");
+    list.appendChild(empty);
+    return;
+  }
+
+  doctorLeaves.forEach((leave) => {
+    const row = document.createElement("div");
+    row.className = "doctor-appointment-row";
+
+    const info = document.createElement("div");
+
+    const date = document.createElement("b");
+    date.textContent = longDate(leave.date);
+
+    const reason = document.createElement("p");
+    reason.className = "muted";
+    reason.textContent = leave.reason || "-";
+
+    info.append(date, reason);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-outline-red";
+    button.textContent = t("doctorDeleteLeave");
+    button.disabled = doctorLeavesBusy;
+
+    button.addEventListener("click", () => {
+      deleteDoctorLeave(leave.id);
+    });
+
+    row.append(info, button);
+    list.appendChild(row);
+  });
+}
+
+// Backend'den izin listesini getir
+async function loadDoctorLeaves() {
+  if (!patient || patient.role !== "doctor") return;
+
+  const session = patient;
+
+  doctorLeavesReady = false;
+  doctorLeaves = [];
+  renderDoctorLeaves();
+
+  doctorVisitMessage("doctorLeaveMsg", "doctorLeavesLoading");
+  setDoctorLeavesBusy(true);
+
+  try {
+    const data = await api("/doctor/leaves");
+
+    if (patient !== session) return;
+
+    doctorLeaves = data;
+    doctorLeavesReady = true;
+
+    doctorVisitMessage("doctorLeaveMsg");
+    renderDoctorLeaves();
+
+  } catch (error) {
+    if (patient === session) {
+      doctorVisitMessage("doctorLeaveMsg", "", error);
+    }
+  } finally {
+    if (patient === session) {
+      setDoctorLeavesBusy(false);
+    }
+  }
+}
+
+// Yeni izin günü ekle
+$("doctorLeaveForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!patient || patient.role !== "doctor") return;
+  if (!doctorLeavesReady || doctorLeavesBusy) return;
+
+  const session = patient;
+  const date = $("doctorLeaveDate").value;
+  const reason = $("doctorLeaveReason").value.trim();
+
+  if (!date || !$("doctorLeaveDate").validity.valid) {
+    doctorVisitMessage("doctorLeaveMsg", "doctorLeaveDateRequired");
+    return;
+  }
+
+  setDoctorLeavesBusy(true);
+
+  try {
+    const leave = await api("/doctor/leaves", {
+      method: "POST",
+      body: JSON.stringify({ date: date, reason: reason })
+    });
+
+    if (patient !== session) return;
+
+    doctorLeaves.push(leave);
+    doctorLeaves.sort((a, b) => a.date.localeCompare(b.date));
+
+    $("doctorLeaveForm").reset();
+
+    doctorVisitMessage("doctorLeaveMsg", "doctorLeaveAdded");
+    renderDoctorLeaves();
+
+    loadDoctorAppointments($("doctorDate").value);
+
+  } catch (error) {
+    if (patient === session) {
+      doctorVisitMessage("doctorLeaveMsg", "", error);
+    }
+  } finally {
+    if (patient === session) {
+      setDoctorLeavesBusy(false);
+    }
+  }
+});
+
+// Seçilen izin kaydını sil
+async function deleteDoctorLeave(id) {
+  if (!patient || patient.role !== "doctor") return;
+  if (doctorLeavesBusy) return;
+
+  if (!confirm(t("doctorConfirmDeleteLeave"))) return;
+
+  const session = patient;
+
+  setDoctorLeavesBusy(true);
+
+  try {
+    await api("/doctor/leaves/" + id, {
+      method: "DELETE"
+    });
+
+    if (patient !== session) return;
+
+    doctorLeaves = doctorLeaves.filter((leave) => leave.id !== id);
+
+    doctorVisitMessage("doctorLeaveMsg", "doctorLeaveDeleted");
+    renderDoctorLeaves();
+
+    loadDoctorAppointments($("doctorDate").value);
+
+  } catch (error) {
+    if (patient === session) {
+      doctorVisitMessage("doctorLeaveMsg", "", error);
+    }
+  } finally {
+    if (patient === session) {
+      setDoctorLeavesBusy(false);
+    }
+  }
+}
+
+// İzin kartına basınca ilgili bölüme git
+$("doctorLeaveBtn").addEventListener("click", () => {
+  $("doctorLeaveSection").scrollIntoView({
+    behavior: "smooth"
+  });
+
+  if (!doctorLeavesReady && !doctorLeavesBusy) {
+    loadDoctorLeaves();
+  }
+});
+
+// Oturum kapatıldığında izin bilgilerini temizle
+function resetDoctorLeaves() {
+  doctorLeaves = [];
+  doctorLeavesReady = false;
+  doctorLeavesBusy = false;
+
+  $("doctorLeaveForm").reset();
+  $("doctorLeaveList").innerHTML = "";
+
+  doctorVisitMessage("doctorLeaveMsg");
+  setDoctorLeavesBusy(false);
+}
+// Hasta profiline ait bilgiler
+let patientProfileData = null;
+let patientProfileRecords = [];
+let patientProfileRequest = 0;
+let patientProfileBusy = false;
+
+// Profil bilgilerini ekranda göster
+function renderPatientProfile(fillForm = false) {
+  if (!patientProfileData) return;
+
+  const data = patientProfileData;
+
+  if (fillForm) {
+    $("profileNameInput").value = data.full_name;
+    $("profileBirthInput").value = data.birth_date || "";
+  }
+
+  $("profileEmail").textContent = data.email;
+
+  $("profileAge").textContent =
+    data.age ?? t("profileNoBirth");
+
+  $("profileMemberSince").textContent = data.member_since
+    ? longDate(String(data.member_since).slice(0, 10))
+    : "-";
+
+  $("profileUpcoming").textContent = data.stats.upcoming;
+  $("profileCompleted").textContent = data.stats.completed;
+  $("profileCancelled").textContent = data.stats.cancelled;
+
+  const records = $("profileRecordsList");
+  records.innerHTML = "";
+
+  // Doktor panelinde kullandığımız kayıt fonksiyonunu tekrar kullan
+  renderMedicalRecords(patientProfileRecords, records);
+}
+
+// Profil formunu işlem sırasında kapat
+function setPatientProfileBusy(busy) {
+  patientProfileBusy = busy;
+
+  $("patientProfileForm")
+    .querySelectorAll("input, button")
+    .forEach((el) => {
+      el.disabled = busy || !patientProfileData;
+    });
+}
+
+// Profil penceresini kapat ve bilgileri temizle
+function closePatientProfile() {
+  patientProfileRequest++;
+  patientProfileData = null;
+  patientProfileRecords = [];
+
+  $("patientProfileForm").reset();
+  $("profileRecordsList").innerHTML = "";
+
+  ["profileEmail", "profileAge", "profileMemberSince",
+   "profileUpcoming", "profileCompleted", "profileCancelled"]
+    .forEach((id) => {
+      $(id).textContent = "-";
+    });
+
+  doctorVisitMessage("patientProfileMsg");
+  setPatientProfileBusy(false);
+
+  if ($("patientProfileDialog").open) {
+    $("patientProfileDialog").close();
+  }
+}
+
+// Hasta profilini backend'den getir
+async function openPatientProfile() {
+  if (!patient || patient.role !== "patient") return;
+
+  const session = patient;
+  const request = ++patientProfileRequest;
+
+  patientProfileData = null;
+  patientProfileRecords = [];
+
+  $("patientProfileDialog").showModal();
+
+  doctorVisitMessage("patientProfileMsg", "profileLoading");
+  setPatientProfileBusy(true);
+
+  try {
+    const [profile, records] = await Promise.all([
+      api("/me/profile"),
+      api("/me/records")
+    ]);
+
+    if (patient !== session || request !== patientProfileRequest) return;
+
+    patientProfileData = profile;
+    patientProfileRecords = records;
+
+    renderPatientProfile(true);
+    doctorVisitMessage("patientProfileMsg");
+
+  } catch (error) {
+    if (patient === session && request === patientProfileRequest) {
+      doctorVisitMessage("patientProfileMsg", "", error);
+    }
+  } finally {
+    if (patient === session && request === patientProfileRequest) {
+      setPatientProfileBusy(false);
+    }
+  }
+}
+
+// Profil bilgilerini güncelle
+$("patientProfileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!patient || patient.role !== "patient") return;
+  if (!patientProfileData || patientProfileBusy) return;
+
+  const session = patient;
+  const request = patientProfileRequest;
+
+  const name = $("profileNameInput").value.trim();
+  const birthDate = $("profileBirthInput").value;
+
+  if (!name || name.length > 100) {
+    doctorVisitMessage("patientProfileMsg", "profileInvalidName");
+    return;
+  }
+
+  const body = { full_name: name };
+
+  if (birthDate) {
+    body.birth_date = birthDate;
+  }
+
+  setPatientProfileBusy(true);
+
+  try {
+    const data = await api("/me/profile", {
+      method: "PATCH",
+      body: JSON.stringify(body)
+    });
+
+    if (patient !== session) return;
+
+    // Yeni adı mevcut oturuma kaydet
+    patient.full_name = data.full_name;
+    saveSession(patient);
+
+    $("userName").textContent = patient.full_name;
+    $("userAvatar").textContent = initials(patient.full_name);
+    $("greeting").textContent = t("greeting", {
+      name: patient.full_name.split(" ")[0]
+    });
+
+    if (request !== patientProfileRequest) return;
+
+    patientProfileData = data;
+
+    renderPatientProfile(true);
+    doctorVisitMessage("patientProfileMsg", "profileSaved");
+
+  } catch (error) {
+    if (patient === session && request === patientProfileRequest) {
+      doctorVisitMessage("patientProfileMsg", "", error);
+    }
+  } finally {
+    if (patient === session && request === patientProfileRequest) {
+      setPatientProfileBusy(false);
+    }
+  }
+});
+
+// Profil penceresinin butonları
+$("patientProfileBtn").addEventListener("click", openPatientProfile);
+
+$("closePatientProfile").addEventListener("click", closePatientProfile);
+
+$("patientProfileDialog").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  closePatientProfile();
+});
+
+// Hastayı randevularım sayfasına yönlendir
+$("profileAppointmentsBtn").addEventListener("click", () => {
+  closePatientProfile();
+  showPage("myPage");
+});
 // Kullanıcının rolüne göre ilgili paneli aç
+// Seçilen randevu için muayene formunu aç
+function openDoctorRecord(appointment) {
+  if (!patient || patient.role !== "doctor" || doctorRecordBusy) return;
+
+  doctorSelectedAppointment = appointment;
+
+  $("doctorRecordName").textContent =
+    appointment.patient_name + " - " + appointment.time;
+
+  $("doctorDiagnosisInput").value = "";
+  $("doctorNotesInput").value = "";
+
+  doctorVisitMessage("doctorRecordMsg");
+
+  $("doctorRecordForm").classList.remove("hidden");
+
+  $("doctorRecordSection").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// Muayene kaydını backend'e gönder
+$("doctorRecordForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!patient || patient.role !== "doctor") return;
+  if (!doctorSelectedAppointment || doctorRecordBusy) return;
+
+  const session = patient;
+  const appointment = doctorSelectedAppointment;
+
+  const diagnosis = $("doctorDiagnosisInput").value.trim();
+  const notes = $("doctorNotesInput").value.trim();
+
+  if (!diagnosis) {
+    doctorVisitMessage("doctorRecordMsg", "doctorDiagnosisRequired");
+    return;
+  }
+
+  doctorRecordBusy = true;
+  $("doctorSaveRecord").disabled = true;
+
+  try {
+    await api("/doctor/appointments/" + appointment.id + "/record", {
+      method: "POST",
+      body: JSON.stringify({
+        diagnosis: diagnosis,
+        notes: notes
+      })
+    });
+
+    if (patient !== session) return;
+
+    doctorVisitMessage("doctorRecordMsg", "doctorRecordSaved");
+
+    $("doctorRecordForm").reset();
+    $("doctorRecordForm").classList.add("hidden");
+
+    doctorSelectedAppointment = null;
+
+    // Randevunun tamamlandı durumunu ekranda göster
+    loadDoctorAppointments($("doctorDate").value);
+
+    // Aynı hastanın geçmişi açıksa yeni kaydı getir
+    if (doctorHistoryPatient &&
+        doctorHistoryPatient.patient_id === appointment.patient_id) {
+      loadDoctorHistory(doctorHistoryPatient, false);
+    }
+
+  } catch (error) {
+    if (patient === session) {
+      doctorVisitMessage("doctorRecordMsg", "", error);
+    }
+  } finally {
+    if (patient === session) {
+      doctorRecordBusy = false;
+      $("doctorSaveRecord").disabled = false;
+    }
+  }
+});
+
+// Doktor panelindeki kartları ilgili bölümlere bağla
+$("doctorHistoryBtn").addEventListener("click", () => {
+  $("doctorHistorySection").scrollIntoView({ behavior: "smooth" });
+});
+
+$("doctorRecordBtn").addEventListener("click", () => {
+  $("doctorRecordSection").scrollIntoView({ behavior: "smooth" });
+});
+
+// Oturum değiştiğinde eski hasta bilgilerini temizle
+function resetDoctorVisit() {
+  doctorHistoryRequest++;
+  doctorHistoryData = null;
+  doctorHistoryPatient = null;
+  doctorSelectedAppointment = null;
+  doctorRecordBusy = false;
+
+  $("doctorHistoryName").textContent = "";
+  $("doctorHistoryList").innerHTML = "";
+  $("doctorRecordName").textContent = "";
+
+  $("doctorRecordForm").reset();
+  $("doctorRecordForm").classList.add("hidden");
+  $("doctorSaveRecord").disabled = false;
+
+  doctorVisitMessage("doctorHistoryMsg", "doctorSelectPatient");
+  doctorVisitMessage("doctorRecordMsg", "doctorSelectPatient");
+}
 function enterApp() {
   if (!patient) return;
 
@@ -913,7 +1708,7 @@ function enterApp() {
     $("appView").classList.add("hidden");
     $("doctorView").classList.remove("hidden");
 
-    $("doctorName").textContent = patient.full_name;
+    $("doctorName").textContent = trDoctor(patient.full_name);
     $("doctorAvatar").textContent = initials(patient.full_name);
     $("doctorGreeting").textContent = t("greeting", {
       name: trDoctor(patient.full_name)
@@ -923,6 +1718,9 @@ function enterApp() {
   loadDoctorAppointments();
 // Doktorun haftalık çalışma saatlerini getir
 loadDoctorHours();
+loadDoctorLeaves();
+// Önceki hastaya ait bilgileri temizle
+resetDoctorVisit();
 
   } else if (patient.role === "patient") {
     $("doctorView").classList.add("hidden");
@@ -962,6 +1760,8 @@ document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("clic
 function refreshDynamicTexts() {
   // Doktor panelindeki dinamik metinleri güncelle
   if (patient.role === "doctor") {
+        // Dil değiştiğinde doktorun unvanını güncelle
+    $("doctorName").textContent = trDoctor(patient.full_name);
     $("doctorGreeting").textContent = t("greeting", {
       name: trDoctor(patient.full_name)
     });
@@ -973,6 +1773,16 @@ function refreshDynamicTexts() {
     if (hoursMsg.dataset.errorDetail) {
       hoursMsg.textContent = trError(hoursMsg.dataset.errorDetail);
     }
+        // Dil değiştiğinde hasta geçmişini ve hata mesajlarını güncelle
+    renderDoctorHistory();
+
+    ["doctorHistoryMsg", "doctorRecordMsg", "doctorLeaveMsg"].forEach((id) => {
+      const msg = $(id);
+
+      if (msg.dataset.errorDetail) {
+        msg.textContent = trError(msg.dataset.errorDetail);
+      }
+    });
     return;
   }
   $("greeting").textContent = t("greeting", { name: patient.full_name.split(" ")[0] });
