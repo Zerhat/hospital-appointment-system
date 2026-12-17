@@ -8,6 +8,24 @@
 // =========================================================
 const I18N = {
   tr: {
+        // Hasta profil ekranı metinleri
+    profileTitle: "Profilim",
+    profileClose: "Kapat",
+    profileFullName: "Ad Soyad",
+    profileEmail: "E-posta",
+    profileBirthDate: "Doğum Tarihi",
+    profileAge: "Yaş",
+    profileMemberSince: "Üyelik Tarihi",
+    profileSave: "Bilgileri Kaydet",
+    profileSummary: "Randevu Özeti",
+    profileUpcoming: "Yaklaşan",
+    profileCompleted: "Tamamlanan",
+    profileCancelled: "İptal Edilen",
+    profileMedicalHistory: "Muayene Geçmişim",
+    profileNoBirth: "Doğum tarihi ekleyin",
+    profileLoading: "Profil bilgileri yükleniyor...",
+    profileSaved: "Profil bilgileriniz güncellendi.",
+    profileInvalidName: "Ad soyad 1-100 karakter olmalıdır.",
         // İzin yönetimi metinleri
     doctorLeaves: "İzin Yönetimi",
     doctorLeavesSub: "İzin günlerinizi ekleyin ve düzenleyin.",
@@ -179,6 +197,24 @@ const I18N = {
     daysShort: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
   },
   en: {
+        // Hasta profil ekranı İngilizce metinleri
+    profileTitle: "My Profile",
+    profileClose: "Close",
+    profileFullName: "Full Name",
+    profileEmail: "E-mail",
+    profileBirthDate: "Date of Birth",
+    profileAge: "Age",
+    profileMemberSince: "Member Since",
+    profileSave: "Save Information",
+    profileSummary: "Appointment Summary",
+    profileUpcoming: "Upcoming",
+    profileCompleted: "Completed",
+    profileCancelled: "Cancelled",
+    profileMedicalHistory: "My Medical History",
+    profileNoBirth: "Add your date of birth",
+    profileLoading: "Loading profile information...",
+    profileSaved: "Your profile has been updated.",
+    profileInvalidName: "Full name must contain 1-100 characters.",
         // İzin yönetimi İngilizce metinleri
     doctorLeaves: "Leave Management",
     doctorLeavesSub: "Add and manage your leave days.",
@@ -383,6 +419,9 @@ const HOSPITAL_EN = [
 const TITLE_EN = [["Prof. Dr.", "Prof. Dr."], ["Doç. Dr.", "Assoc. Prof. Dr."], ["Op. Dr.", "Op. Dr."], ["Uzm. Dr.", "Spec. Dr."]];
 // Backend hata mesajları (Türkçe gelir) -> İngilizce
 const ERROR_EN = {
+    "Ad soyad 1-100 karakter olmalıdır": "Full name must contain 1-100 characters",
+  "Doğum tarihi gelecekte olamaz": "Date of birth cannot be in the future",
+  "Geçerli bir doğum tarihi girin": "Please enter a valid date of birth",
     "Geçmiş bir tarihe izin eklenemez": "Leave cannot be added for a past date",
   "En fazla 1 yıl sonrasına izin eklenebilir": "Leave can be scheduled at most one year in advance",
   "Bu tarihte zaten izniniz var": "You already have leave on this date",
@@ -667,6 +706,7 @@ function logout() {
   clearSession();
   resetDoctorVisit();
   resetDoctorLeaves();
+  closePatientProfile();
   $("appView").classList.add("hidden");
   $("doctorView").classList.add("hidden");
   $("authView").classList.remove("hidden");
@@ -1360,6 +1400,194 @@ function resetDoctorLeaves() {
   doctorVisitMessage("doctorLeaveMsg");
   setDoctorLeavesBusy(false);
 }
+// Hasta profiline ait bilgiler
+let patientProfileData = null;
+let patientProfileRecords = [];
+let patientProfileRequest = 0;
+let patientProfileBusy = false;
+
+// Profil bilgilerini ekranda göster
+function renderPatientProfile(fillForm = false) {
+  if (!patientProfileData) return;
+
+  const data = patientProfileData;
+
+  if (fillForm) {
+    $("profileNameInput").value = data.full_name;
+    $("profileBirthInput").value = data.birth_date || "";
+  }
+
+  $("profileEmail").textContent = data.email;
+
+  $("profileAge").textContent =
+    data.age ?? t("profileNoBirth");
+
+  $("profileMemberSince").textContent = data.member_since
+    ? longDate(String(data.member_since).slice(0, 10))
+    : "-";
+
+  $("profileUpcoming").textContent = data.stats.upcoming;
+  $("profileCompleted").textContent = data.stats.completed;
+  $("profileCancelled").textContent = data.stats.cancelled;
+
+  const records = $("profileRecordsList");
+  records.innerHTML = "";
+
+  // Doktor panelinde kullandığımız kayıt fonksiyonunu tekrar kullan
+  renderMedicalRecords(patientProfileRecords, records);
+}
+
+// Profil formunu işlem sırasında kapat
+function setPatientProfileBusy(busy) {
+  patientProfileBusy = busy;
+
+  $("patientProfileForm")
+    .querySelectorAll("input, button")
+    .forEach((el) => {
+      el.disabled = busy || !patientProfileData;
+    });
+}
+
+// Profil penceresini kapat ve bilgileri temizle
+function closePatientProfile() {
+  patientProfileRequest++;
+  patientProfileData = null;
+  patientProfileRecords = [];
+
+  $("patientProfileForm").reset();
+  $("profileRecordsList").innerHTML = "";
+
+  ["profileEmail", "profileAge", "profileMemberSince",
+   "profileUpcoming", "profileCompleted", "profileCancelled"]
+    .forEach((id) => {
+      $(id).textContent = "-";
+    });
+
+  doctorVisitMessage("patientProfileMsg");
+  setPatientProfileBusy(false);
+
+  if ($("patientProfileDialog").open) {
+    $("patientProfileDialog").close();
+  }
+}
+
+// Hasta profilini backend'den getir
+async function openPatientProfile() {
+  if (!patient || patient.role !== "patient") return;
+
+  const session = patient;
+  const request = ++patientProfileRequest;
+
+  patientProfileData = null;
+  patientProfileRecords = [];
+
+  $("patientProfileDialog").showModal();
+
+  doctorVisitMessage("patientProfileMsg", "profileLoading");
+  setPatientProfileBusy(true);
+
+  try {
+    const [profile, records] = await Promise.all([
+      api("/me/profile"),
+      api("/me/records")
+    ]);
+
+    if (patient !== session || request !== patientProfileRequest) return;
+
+    patientProfileData = profile;
+    patientProfileRecords = records;
+
+    renderPatientProfile(true);
+    doctorVisitMessage("patientProfileMsg");
+
+  } catch (error) {
+    if (patient === session && request === patientProfileRequest) {
+      doctorVisitMessage("patientProfileMsg", "", error);
+    }
+  } finally {
+    if (patient === session && request === patientProfileRequest) {
+      setPatientProfileBusy(false);
+    }
+  }
+}
+
+// Profil bilgilerini güncelle
+$("patientProfileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!patient || patient.role !== "patient") return;
+  if (!patientProfileData || patientProfileBusy) return;
+
+  const session = patient;
+  const request = patientProfileRequest;
+
+  const name = $("profileNameInput").value.trim();
+  const birthDate = $("profileBirthInput").value;
+
+  if (!name || name.length > 100) {
+    doctorVisitMessage("patientProfileMsg", "profileInvalidName");
+    return;
+  }
+
+  const body = { full_name: name };
+
+  if (birthDate) {
+    body.birth_date = birthDate;
+  }
+
+  setPatientProfileBusy(true);
+
+  try {
+    const data = await api("/me/profile", {
+      method: "PATCH",
+      body: JSON.stringify(body)
+    });
+
+    if (patient !== session) return;
+
+    // Yeni adı mevcut oturuma kaydet
+    patient.full_name = data.full_name;
+    saveSession(patient);
+
+    $("userName").textContent = patient.full_name;
+    $("userAvatar").textContent = initials(patient.full_name);
+    $("greeting").textContent = t("greeting", {
+      name: patient.full_name.split(" ")[0]
+    });
+
+    if (request !== patientProfileRequest) return;
+
+    patientProfileData = data;
+
+    renderPatientProfile(true);
+    doctorVisitMessage("patientProfileMsg", "profileSaved");
+
+  } catch (error) {
+    if (patient === session && request === patientProfileRequest) {
+      doctorVisitMessage("patientProfileMsg", "", error);
+    }
+  } finally {
+    if (patient === session && request === patientProfileRequest) {
+      setPatientProfileBusy(false);
+    }
+  }
+});
+
+// Profil penceresinin butonları
+$("patientProfileBtn").addEventListener("click", openPatientProfile);
+
+$("closePatientProfile").addEventListener("click", closePatientProfile);
+
+$("patientProfileDialog").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  closePatientProfile();
+});
+
+// Hastayı randevularım sayfasına yönlendir
+$("profileAppointmentsBtn").addEventListener("click", () => {
+  closePatientProfile();
+  showPage("myPage");
+});
 // Kullanıcının rolüne göre ilgili paneli aç
 // Seçilen randevu için muayene formunu aç
 function openDoctorRecord(appointment) {
