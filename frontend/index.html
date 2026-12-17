@@ -331,17 +331,23 @@
   <span class="muted" data-i18n="workingHoursSub"></span>
 </button>
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="user"></span>
-        <h2 data-i18n="patientHistory"></h2>
-        <p class="muted" data-i18n="patientHistorySub"></p>
-      </div>
+<button type="button" class="panel doctor-menu-card" id="doctorHistoryBtn">
+  <span class="action-icon" data-icon="user"></span>
+  <b class="doctor-card-title" data-i18n="patientHistory"></b>
+  <span class="muted" data-i18n="patientHistorySub"></span>
+</button>
 
-      <div class="panel doctor-menu-card">
-        <span class="action-icon" data-icon="hospital"></span>
-        <h2 data-i18n="medicalRecords"></h2>
-        <p class="muted" data-i18n="medicalRecordsSub"></p>
-      </div>
+<button type="button" class="panel doctor-menu-card" id="doctorRecordBtn">
+  <span class="action-icon" data-icon="hospital"></span>
+  <b class="doctor-card-title" data-i18n="medicalRecords"></b>
+  <span class="muted" data-i18n="medicalRecordsSub"></span>
+</button>
+<!-- Doktorun izin yönetimi kartı -->
+<button type="button" class="panel doctor-menu-card" id="doctorLeaveBtn">
+  <span class="action-icon" data-icon="calendar"></span>
+  <b class="doctor-card-title" data-i18n="doctorLeaves"></b>
+  <span class="muted" data-i18n="doctorLeavesSub"></span>
+</button>
 
     </section>
 
@@ -371,6 +377,51 @@
   <div id="doctorAppointmentList"></div>
 
 </section>
+<!-- Hastanın önceki muayenelerinin gösterildiği bölüm -->
+<section class="panel" id="doctorHistorySection">
+
+  <div class="panel-head">
+    <h2 data-i18n="patientHistory"></h2>
+    <p id="doctorHistoryName"></p>
+  </div>
+
+  <p id="doctorHistoryMsg" class="muted"
+    data-i18n="doctorSelectPatient" aria-live="polite"></p>
+
+  <div id="doctorHistoryList"></div>
+
+</section>
+
+<!-- Doktorun muayene kaydı oluşturduğu bölüm -->
+<section class="panel" id="doctorRecordSection">
+
+  <div class="panel-head">
+    <h2 data-i18n="medicalRecords"></h2>
+    <p id="doctorRecordName"></p>
+  </div>
+
+  <p id="doctorRecordMsg" class="muted"
+    data-i18n="doctorSelectPatient" aria-live="polite"></p>
+
+  <form id="doctorRecordForm" class="hidden" novalidate>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorDiagnosis"></span>
+      <input type="text" id="doctorDiagnosisInput" maxlength="255" required>
+    </label>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorNotes"></span>
+      <textarea id="doctorNotesInput" rows="4" maxlength="2000"></textarea>
+    </label>
+
+    <button type="submit" class="btn btn-green"
+      id="doctorSaveRecord" data-i18n="doctorSaveRecord">
+    </button>
+
+  </form>
+
+</section>
 <!-- Doktorun haftalık çalışma saatleri -->
 <section class="panel" id="doctorHoursSection">
 
@@ -397,6 +448,39 @@
   </form>
 
   <p id="doctorHoursMsg" class="muted" aria-live="polite"></p>
+
+</section>
+<!-- Doktorun izin günlerini yönettiği bölüm -->
+<section class="panel" id="doctorLeaveSection">
+
+  <div class="panel-head">
+    <h2 data-i18n="doctorLeaves"></h2>
+    <p class="muted" data-i18n="doctorLeavesSub"></p>
+  </div>
+
+  <form id="doctorLeaveForm" novalidate>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorLeaveDate"></span>
+      <input type="date" id="doctorLeaveDate" required>
+    </label>
+
+    <label class="doctor-record-field">
+      <span data-i18n="doctorLeaveReason"></span>
+      <input type="text" id="doctorLeaveReason" maxlength="200">
+    </label>
+
+    <button type="submit" class="btn btn-green"
+      id="doctorAddLeave" data-i18n="doctorAddLeave">
+    </button>
+
+  </form>
+
+  <p id="doctorLeaveMsg" class="muted" aria-live="polite"></p>
+
+  <h3 class="doctor-leave-title" data-i18n="doctorUpcomingLeaves"></h3>
+
+  <div id="doctorLeaveList"></div>
 
 </section>
 

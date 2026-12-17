@@ -602,3 +602,86 @@ svg { width: 1em; height: 1em; flex-shrink: 0; }
     grid-template-columns: 1fr 1fr;
   }
 }
+/* Hasta geçmişi ve muayene kartları */
+#doctorHistoryBtn,
+#doctorRecordBtn {
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+
+#doctorHistoryBtn:hover,
+#doctorRecordBtn:hover {
+  background: var(--green-soft);
+}
+
+/* Randevu kartındaki işlem butonları */
+.doctor-appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Geçmiş muayene bilgileri */
+.doctor-history-card {
+  padding: 16px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.doctor-history-card p {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+/* Muayene kaydı formu */
+.doctor-record-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  font-weight: 700;
+}
+
+.doctor-record-field input,
+.doctor-record-field textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+}
+
+.doctor-record-field textarea {
+  resize: vertical;
+}
+/* İzin yönetimi kartı */
+#doctorLeaveBtn {
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+
+#doctorLeaveBtn:hover {
+  background: var(--green-soft);
+}
+
+/* İzin listesi başlığı */
+.doctor-leave-title {
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+#doctorLeaveMsg {
+  margin-top: 15px;
+}
+
+#doctorLeaveList p {
+  overflow-wrap: anywhere;
+}
