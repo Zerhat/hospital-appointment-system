@@ -90,6 +90,7 @@ Hepsi giriş ve **`doctor`** rolü ister (`doktor@test.com`, `doktor2@test.com`)
 | --- | --- | --- |
 | Hasta | hasta@test.com, hasta2@test.com | 123456 |
 | Doktor | doktor@test.com (Kardiyoloji), doktor2@test.com (Dahiliye) | 123456 |
+| Doktor (diğer klinikler) | `dr.<klinik>@test.com`: dr.cocuk, dr.kadindogum, dr.genelcerrahi, dr.ortopedi, dr.kbb, dr.goz, dr.noroloji, dr.dermatoloji, dr.uroloji, dr.gogus, dr.fiziktedavi, dr.psikiyatri, dr.endokrin, dr.gastro, dr.beyincerrahi, dr.enfeksiyon, dr.romatoloji, dr.nefroloji, dr.kalpdamar (hepsi Adana Şehir Hastanesi) | 123456 |
 | Admin | admin@test.com | admin123 |
 
 Şu an frontend doktor ve admin girişinde "yakında" mesajı gösteriyor; o ekranlar frontend tarafında yapılacak.

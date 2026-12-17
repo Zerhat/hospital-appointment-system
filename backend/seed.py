@@ -34,6 +34,30 @@ BRANCHES = [
 SURGICAL = {"Genel Cerrahi", "Ortopedi ve Travmatoloji", "Kulak Burun Boğaz Hastalıkları",
             "Göz Hastalıkları", "Üroloji", "Beyin ve Sinir Cerrahisi",
             "Kalp ve Damar Cerrahisi", "Kadın Hastalıkları ve Doğum"}
+
+# Her klinik için bir demo doktor hesabı: e-posta = dr.<kısa ad>@test.com, şifre 123456
+# (Kardiyoloji = doktor@test.com, Dahiliye = doktor2@test.com ayrıca tanımlı)
+DEMO_DOCTOR_EMAILS = {
+    "Çocuk Sağlığı ve Hastalıkları": "cocuk",
+    "Kadın Hastalıkları ve Doğum": "kadindogum",
+    "Genel Cerrahi": "genelcerrahi",
+    "Ortopedi ve Travmatoloji": "ortopedi",
+    "Kulak Burun Boğaz Hastalıkları": "kbb",
+    "Göz Hastalıkları": "goz",
+    "Nöroloji": "noroloji",
+    "Dermatoloji (Cildiye)": "dermatoloji",
+    "Üroloji": "uroloji",
+    "Göğüs Hastalıkları": "gogus",
+    "Fiziksel Tıp ve Rehabilitasyon": "fiziktedavi",
+    "Ruh Sağlığı ve Hastalıkları (Psikiyatri)": "psikiyatri",
+    "Endokrinoloji ve Metabolizma Hastalıkları": "endokrin",
+    "Gastroenteroloji": "gastro",
+    "Beyin ve Sinir Cerrahisi": "beyincerrahi",
+    "Enfeksiyon Hastalıkları": "enfeksiyon",
+    "Romatoloji": "romatoloji",
+    "Nefroloji": "nefroloji",
+    "Kalp ve Damar Cerrahisi": "kalpdamar",
+}
 # İlçe devlet hastanelerinde bulunabilecek temel klinikler
 CORE_BRANCHES = BRANCHES[:14]
 
@@ -146,7 +170,7 @@ def main():
     db.bulk_insert_mappings(models.Doctor, doctor_rows)
     db.bulk_insert_mappings(models.WorkingHour, hour_rows)
 
-    # 3) Demo hesaplar (şifreler bcrypt ile saklanır)
+        # 3) Demo hesaplar (şifreler bcrypt ile saklanır)
     for name, email in [("Test Hasta", "hasta@test.com"), ("İkinci Hasta", "hasta2@test.com")]:
         db.add(models.User(email=email, password_hash=hash_password("123456"),
                            role="patient", patient=models.Patient(full_name=name)))
@@ -158,12 +182,22 @@ def main():
                 .filter(models.Hospital.name == "Adana Şehir Hastanesi",
                         models.Branch.name == branch_name)
                 .order_by(models.Doctor.id).first())
+
     demo_doctor = first_doctor("Kardiyoloji")
     demo_doctor2 = first_doctor("İç Hastalıkları (Dahiliye)")
     db.add(models.User(email="doktor@test.com", password_hash=hash_password("123456"),
                        role="doctor", doctor_id=demo_doctor.id))
     db.add(models.User(email="doktor2@test.com", password_hash=hash_password("123456"),
                        role="doctor", doctor_id=demo_doctor2.id))
+
+    # Diğer 19 klinik için de birer demo doktor hesabı (Adana Şehir Hastanesi'nin ilk doktoru)
+    extra_doctors = []
+    for branch_name, slug in DEMO_DOCTOR_EMAILS.items():
+        d = first_doctor(branch_name)
+        db.add(models.User(email=f"dr.{slug}@test.com", password_hash=hash_password("123456"),
+                           role="doctor", doctor_id=d.id))
+        extra_doctors.append((f"dr.{slug}@test.com", d.display_name, branch_name))
+
     db.add(models.User(email="admin@test.com", password_hash=hash_password("admin123"),
                        role="admin"))
     db.commit()
@@ -174,6 +208,8 @@ def main():
     print("  Hasta : hasta@test.com, hasta2@test.com")
     print(f"  Doktor: doktor@test.com ({demo_doctor.display_name}, Adana Şehir Hastanesi, Kardiyoloji)")
     print(f"          doktor2@test.com ({demo_doctor2.display_name}, Adana Şehir Hastanesi, Dahiliye)")
+    for email, name, branch_name in extra_doctors:
+        print(f"          {email} ({name}, {branch_name})")
     print("  Admin : admin@test.com (şifre: admin123)")
     db.close()
 

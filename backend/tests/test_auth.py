@@ -65,3 +65,17 @@ def test_forged_token_is_rejected(client):
 def test_doctor_and_admin_roles(client, doctor, admin):
     assert client.get("/me", headers=doctor).json()["role"] == "doctor"
     assert client.get("/me", headers=admin).json()["role"] == "admin"
+
+
+
+def test_every_clinic_has_a_demo_doctor_account(client):
+    """Her klinikte giriş yapabilen bir demo doktor hesabı olmalı (toplam 21)."""
+    import models
+    from database import SessionLocal
+    db = SessionLocal()
+    branches = {u.doctor.branch.name for u in db.query(models.User).filter_by(role="doctor").all()}
+    total = db.query(models.Branch).count()
+    db.close()
+    assert len(branches) == total == 21
+    r = client.post("/login", json={"email": "dr.kbb@test.com", "password": "123456"})
+    assert r.status_code == 200 and r.json()["role"] == "doctor"
