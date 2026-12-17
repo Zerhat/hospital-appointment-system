@@ -35,7 +35,7 @@ def load_env_file(path=os.path.join(BASE_DIR, ".env")):
 
 
 load_env_file()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")   # ücretsiz kotası olan model
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")   # ücretsiz kotası olan model
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")   # sınıflandırma için hızlı ve ucuz model
 CLAUDE_URL = "https://api.anthropic.com/v1/messages"
@@ -57,33 +57,34 @@ RED_FLAGS = compile_words([
     "gogus agri", "gogsumde agri", "gogsum agri", "gogsumde baski", "gogsume baski",
     "gogsumde sikis", "gogsum sikis", "gogus sikis", "kalp krizi",
     "chest pain", "chest pressure", "crushing chest", "heart attack",
-    "nefes alamiyor", "nefes almakta zorlan", "nefes darligi", "nefesim daraliyor", "bogul",
+    "nefes alamiyor", "nefes almiyor", "nefes almakta zorlan", "nefes darligi", "nefesim daraliyor", "bogul",
     "can't breathe", "cannot breathe", "cant breathe", "shortness of breath", "difficulty breathing",
     "trouble breathing", "struggling to breathe", "choking",
-    "bayildi", "bayiliyorum", "bilinc kaybi", "bilincini kaybetti", "yere yigil", "uyanmiyor",
-    "kendinden gecti", "tepki vermiyor",
+    "bayildi", "bayiliyorum", "bilinc kaybi", "bilincini kaybetti", "bilinci bulanik", "bilincim bulanik",
+    "yere yigil", "uyanmiyor", "kendinden gecti", "tepki vermiyor",
     "fainted", "unconscious", "passed out", "collapsed", "unresponsive", "won't wake", "not waking up",
     "felc", "yuzum kaydi", "yuzunde kayma", "agzi kaydi", "agzim kaydi", "konusamiyorum",
     "konusmasi bozuldu", "kolumu kaldiramiyorum",
-    "stroke", "face drooping", "slurred speech",
-    "siddetli kanama", "kanama durmuyor", "kan kusuyorum", "kan kusma",
+    "stroke", "face drooping", "slurred speech", "suddenly confused",
+    "siddetli kanama", "kanama durmuyor", "kan durmuyor", "kan kusuyorum", "kan kusma",
     "severe bleeding", "vomiting blood", "bleeding won't stop",
     "intihar", "kendimi oldur", "kendime zarar", "olmek istiyorum", "yasamak istemiyorum", "canima kiy",
-    "suicid", "kill myself", "hurt myself", "end my life", "want to die",
+    "suicid", "kill myself", "killing myself", "hurt myself", "end my life", "want to die",
     "zehirlen", "camasir suyu ic", "deterjan ic", "cok fazla ilac", "nobet geciriyor", "havale",
     "poison", "overdose", "took too many", "drank bleach", "seizure",
     "hayatimin en siddetli bas agrisi", "worst headache",
     "trafik kazasi", "kafami carptim", "basimi carptim", "kafasini carpti", "basini carpti",
     "car accident", "hit my head", "head injury",
-    "dilim sis", "dudaklarim sis", "dudaklari sis", "dudaklarim mor", "morardi",
-    "tongue is swelling", "throat is closing", "turning blue",
+    "dilim sis", "dudaklarim sis", "dudaklari sis", "yuzum sis", "dudaklarim mor", "morardi", "mosmor",
+    "tongue is swelling", "face is swelling", "throat is closing", "severe allergic", "anaphylax", "turning blue",
 ])
 
 RED_FLAG_PATTERNS = [
     ("ağrı kola/çeneye yayılıyor", re.compile(r"\b(agri|sikis|baski)\w*( \w+){0,4} (kol|cene)\w* (vur|yayil)")),
+    ("göğüste şiddetli ağrı", re.compile(r"\bgog[su]\w*( \w+){0,5} (siddetli|yanma)\w*( \w+){0,3} agri")),
     ("pain spreading to arm/jaw", re.compile(r"\b(pain|ache|pressure|tight)\w*( \w+){0,4} (spread|radiat|going|moving)\w* (in)?to (my |the |his |her )?(left )?(arm|jaw)")),
     ("vücudun bir tarafı tutmuyor", re.compile(r"\b(sol|sag|bir) taraf\w* (tutmuyor|oynatam|hissetm)")),
-    ("one side cannot move", re.compile(r"(can't|cannot|unable to) move (the |his |her |my )?(left|right|one) side")),
+    ("one side cannot move", re.compile(r"(can't|cannot|unable to) (move|lift) (the |his |her |my )?(left|right|one) (side|arm)")),
     ("ilaç / kimyasal yuttu", re.compile(r"\b(ilac|hap|camasir suyu|deterjan|kimyasal)\w*( \w+){0,2} (yuttu|yutmus|icti|ictim|icmis)")),
     ("swallowed pills / chemicals", re.compile(r"\b(swallow|drank|drunk)\w*( \w+){0,3} (pills|tablets|medicine|medication|bleach|detergent|chemicals?)")),
 ]
