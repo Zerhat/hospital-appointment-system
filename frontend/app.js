@@ -711,6 +711,9 @@ function logout() {
   $("doctorView").classList.add("hidden");
   $("authView").classList.remove("hidden");
   $("authMsg").textContent = "";
+  $("loginForm").reset();      // giriş kutularını temizle
+  $("registerForm").reset();   // kayıt kutularını temizle
+}
 }
 
 $("logoutBtn").addEventListener("click", logout);
