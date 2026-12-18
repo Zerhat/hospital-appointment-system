@@ -714,7 +714,7 @@ function logout() {
   $("loginForm").reset();      // giriş kutularını temizle
   $("registerForm").reset();   // kayıt kutularını temizle
 }
-}
+
 
 $("logoutBtn").addEventListener("click", logout);
 $("doctorLogoutBtn").addEventListener("click", logout);
